@@ -48,8 +48,9 @@ The goal is to let the community shape this mod before the code is set in stone.
   - Nutrients
   - Negative Effects ~ Tracker for if you have fractures or what not.
   - How you Died ~ currently not setup but on account info it will just show "Alive" and on dead dinos it will let you know how you died (if trackable).
- - Point shop
- - Skin color system ~ Have affiliate skins, skin presets, and a custom skin tool. It also auto-applies on login and respawn.
+- Point shop
+- Skin color system ~ Have affiliate skins, skin presets, and a custom skin tool. It also auto-applies on login and respawn.
+- Map auto-update with dynamic info, including heatmaps ~ Fully implemented, though some features need live server testing
 ### Both ~ Edits that were equal parts server and companion app
 - Point system based on gameplay ~ Playtime section added and watching affiliates added
 - Admin dino restore function (for rule-breaking / dino griefing) ~ Able to fully restore and edit dino data on said restore. This lets you revert damage from rule breaking.
@@ -57,9 +58,9 @@ The goal is to let the community shape this mod before the code is set in stone.
 
 ### 🔧 Working On
 
+- Polishing the companion app as is
+- Auto-linking between Mumble and the game server ~ Needs a few adjustments to make it more server agnostic
 - Advanced Mumble-based VOIP (positional audio) ~ Needs live audio testing for "Ready for release" state
-- Auto-linking between Mumble and the game server ~ Needs a few adjustments to make it more server agnostic 
-- Map auto-update with dynamic info, including heatmaps ~ the project i was looking to base mine on approved my usage. Currently have basic tracking done, currently working on extra information features.
 
 ### 📋 Planned
 
