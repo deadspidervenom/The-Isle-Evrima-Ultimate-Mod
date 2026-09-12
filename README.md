@@ -29,6 +29,8 @@ The goal is to let the community shape this mod before the code is set in stone.
 ### ✅ Implemented (Fully)
 ### Server Mod ~ Edits focused more on the server mod
 - Detailed chat logger
+- Mumble Channel Auto Generation ~ Outside of 1 channel this mod generates all the Channels it needs Automatically, you can customize the channels of course. Just less setup needed for admins.
+
 ### Companion APP ~ Edits focused more on the companion app
 - Content Creators tab with watch time tracker, points earned tracker, and such.
 - Admin tools for moderation ~ Currently added; log viewers, Points player management, remote mod config and affiliate manager.
@@ -51,29 +53,28 @@ The goal is to let the community shape this mod before the code is set in stone.
 - Point shop
 - Skin color system ~ Have affiliate skins, skin presets, and a custom skin tool. It also auto-applies on login and respawn.
 - Map auto-update with dynamic info, including heatmaps ~ Fully implemented, though some features need live server testing
+- Point Ledger ~ Simple GUI to show you where and how you earn and lose points.
+  
 ### Both ~ Edits that were equal parts server and companion app
 - Point system based on gameplay ~ Playtime section added and watching affiliates added
 - Admin dino restore function (for rule-breaking / dino griefing) ~ Able to fully restore and edit dino data on said restore. This lets you revert damage from rule breaking.
 - Dino storage and loading ~ Its good to go; full store, load, rename, and delete pipeline. You can also view i dino's stats.
-
+- Auto-linking between Mumble and the game server ~ Full auto-linking built in and is server agnostic. This means this one plugin can be used with any server that uses this mod.
+- Group based Mumble Channels ~ If a player is in a group in game they get a group mumble channel they can join via the app.
+  
 ### 🔧 Working On
-
 - Polishing the companion app as is
-- Auto-linking between Mumble and the game server ~ Needs a few adjustments to make it more server agnostic
 - Advanced Mumble-based VOIP (positional audio) ~ Needs live audio testing for "Ready for release" state
 
 ### 📋 Planned
 
 - Dino meal time — auto-spawning food sources during high-traffic hours to prevent scarce food from killing baby dinos
-- Notification system for various events
+- Notification system for various events / Points based on in game events ~ these two got merged due to the similarity in what they trigger for.
 - Admin tools for events
 - QOL and utility features across various aspects
-- Points based on in game events
-
 ### 🚫 Currently Unplanned
 
 - **Independent offset auto-updater** — Attempted and shelved after too much time spent. Not currently worth the R&D required to make it foolproof.
-- **In-game chat messages** — Not being pursued unless a crash-free method is found (or after the rest of the roadmap is complete).
 - **Re-enabling or circumventing developer mode lock** — Out of respect for the original developers' choices, this won't be pursued without explicit permission. If a dev gives the go-ahead (even limited to personal/test server use), it may be reconsidered — but only with full confidence the devs are okay with it.
 
 ## Contributing
@@ -82,7 +83,7 @@ Interested in helping? Open an issue. See [CONTRIBUTING.md](CONTRIBUTING.md) for
 
 ## Testers Needed
 
-Several "Working On" features need testing help — if you're interested, open an issue or reach out.
+Several features need testing help — if you're interested, open an issue or reach out.
 
 ## License
 
