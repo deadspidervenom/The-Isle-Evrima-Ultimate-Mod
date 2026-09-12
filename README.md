@@ -59,7 +59,7 @@ The goal is to let the community shape this mod before the code is set in stone.
 - Point system based on gameplay ~ Playtime section added and watching affiliates added
 - Admin dino restore function (for rule-breaking / dino griefing) ~ Able to fully restore and edit dino data on said restore. This lets you revert damage from rule breaking.
 - Dino storage and loading ~ Its good to go; full store, load, rename, and delete pipeline. You can also view i dino's stats.
-- Auto-linking between Mumble and the game server ~ Full auto-linking built in and is server agnostic. This means this one plugin can be used with any server that uses this mod.
+- Auto-linking between Mumble and the game server ~ Full auto-linking built in and is server agnostic(mumble). This means this one (mumble) plugin can be used with any server that uses this mod.
 - Group based Mumble Channels ~ If a player is in a group in game they get a group mumble channel they can join via the app.
   
 ### 🔧 Working On
