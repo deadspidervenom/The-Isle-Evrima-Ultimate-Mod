@@ -61,6 +61,7 @@ The goal is to let the community shape this mod before the code is set in stone.
 - Dino storage and loading ~ Its good to go; full store, load, rename, and delete pipeline. You can also view i dino's stats.
 - Auto-linking between Mumble and the game server ~ Full auto-linking built in and is server agnostic(mumble). This means this one (mumble) plugin can be used with any server that uses this mod.
 - Group based Mumble Channels ~ If a player is in a group in game they get a group mumble channel they can join via the app.
+- Notification system for various events / Points based on in game events ~ Get notifications for achieving prime conditions, unlocking mutations, or getting low hunger, thirst, oxygen, or nutrients. For any positive notification outside of prime conditions you get a point reward.
   
 ### 🔧 Working On
 - Polishing the companion app as is
@@ -69,7 +70,6 @@ The goal is to let the community shape this mod before the code is set in stone.
 ### 📋 Planned
 
 - Dino meal time — auto-spawning food sources during high-traffic hours to prevent scarce food from killing baby dinos
-- Notification system for various events / Points based on in game events ~ these two got merged due to the similarity in what they trigger for.
 - Admin tools for events
 - QOL and utility features across various aspects
 ### 🚫 Currently Unplanned
