@@ -39,7 +39,7 @@ Each feature below is described in more detail in [docs/FEATURES.md](docs/FEATUR
 - **Administration:** bans, log relay, RCON, mass grant and revoke, and an offset health report (`offset_health.txt`). ([details](docs/FEATURES.md#administration))
 - **Offsets refresh after a game update:** automatically from UE4SS's log and object dump, or by hand with `UpdateOffsets.bat`. ([details](docs/FEATURES.md#offsets-refresh))
 - **Mumble integration:** Ice connection, address publishing so the plugin can find the server, channel routing and group-channel creation. ([details](docs/FEATURES.md#mumble-integration))
-- **Custom Prime Conditions** Customize what each prime condition is outside of the defaults if you like.
+- **Custom Prime Conditions** Customize what each prime condition is outside of the defaults if you like.([details](docs/FEATURES.md#dinos))
 - **MySQL storage (experimental):** an optional database in place of files. When it is on, data goes to the database only. ([details](docs/FEATURES.md#mysql-storage))
 
 **Companion app (`IsleCompanion.exe`)**
