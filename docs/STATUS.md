@@ -61,7 +61,6 @@ Show an estimate of how long until the next growth stage, calculated from the gr
 Turn the fog effect off while the dino is using water-sense. This is a client-visible state change rather than a message to the player, so it needs game-side work. It is the most expensive item on this list.
 
 ### Overlay additions
-- Draw map zones (circles) and waypoints on the mini-map overlay.
 - A global hotkey for the overlay's move mode. Move mode is currently a toggle in the panel only.
 
 ### Diet channels for voice
