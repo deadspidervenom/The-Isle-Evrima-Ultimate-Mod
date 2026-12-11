@@ -5,7 +5,7 @@
 - Everything listed under **Built** has been tested by the developer.
 - Most testing was done on the developer's own server. Multiplayer testing has been limited because of connection bugs found in earlier tests; those bugs should hopefully have been fixed.
 - **Positional audio:** the plugin and server side are built and each audio mode (`basic`, `boom`, `advanced_boom`) can be tried. The sound itself has not been tested yet.
-- **New in this release, not yet built or run:** the automatic offsets update, the move of the game struct layouts into `offsets.ini` (`mod_layouts`), and the settings that used to be compiled in (startup waits, kill-feed caches, skin and zone limits, dino thresholds, game log patterns). Their defaults are the values that were in the code before. The offsets updater's parsing and rewriting logic was tested against a real UE4SS log, object dump and `offsets.ini`: every value reproduced, and a corrupted file was restored byte for byte.
+- **New in this release:** the automatic offsets update, the move of the game struct layouts into `offsets.ini` (`mod_layouts`), and the settings that used to be compiled in (startup waits, kill-feed caches, skin and zone limits, dino thresholds, game log patterns). Their defaults are the values that were in the code before. The offsets updater's parsing and rewriting logic was tested against a real UE4SS log, object dump and `offsets.ini`: every value reproduced, and a corrupted file was restored byte for byte.
 - **MySQL storage is experimental.** It has been tested, but not extensively. When it is on, data is written to the database only, not to files.
 
 ## Built
