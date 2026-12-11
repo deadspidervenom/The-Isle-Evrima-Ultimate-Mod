@@ -1,0 +1,37 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:IsleCompanion.App.ViewModels.Admin"
+             xmlns:models="using:IsleCompanion.App.Models"
+             x:Class="IsleCompanion.App.Views.Admin.ChatLogsView"
+             x:DataType="vm:ChatLogsViewModel">
+
+    <DockPanel>
+
+        <StackPanel DockPanel.Dock="Top" Spacing="14" MaxWidth="640" HorizontalAlignment="Left" Margin="0,0,0,14">
+            <Button Content="← Back" Command="{Binding BackCommand}" HorizontalAlignment="Left" />
+            <TextBlock Text="Chat Logs" FontSize="22" FontWeight="Bold" />
+            <TextBlock Text="Admin only — live tail of decoded in-game chat, relayed from the server."
+                       Foreground="{DynamicResource MutedTextBrush}" />
+
+            <WrapPanel>
+                <Button Content="Clear" Command="{Binding ClearDisplayedLogCommand}" />
+            </WrapPanel>
+        </StackPanel>
+
+        <Border Background="{DynamicResource CardBackgroundBrush}" CornerRadius="8" Padding="10">
+            <ScrollViewer x:Name="LogScrollViewer">
+                <ItemsControl ItemsSource="{Binding Entries}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="models:ChatLogEntry">
+                            <TextBlock Text="{Binding DisplayLine}" FontFamily="Consolas,monospace" FontSize="12"
+                                       TextWrapping="Wrap" Margin="0,1"
+                                       Foreground="{DynamicResource PrimaryTextBrush}" />
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+        </Border>
+
+    </DockPanel>
+
+</UserControl>

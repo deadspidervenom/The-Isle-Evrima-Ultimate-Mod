@@ -1,0 +1,60 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:IsleCompanion.App.ViewModels.Panels"
+             x:Class="IsleCompanion.App.Views.Panels.CreatorSelfServiceView"
+             x:DataType="vm:CreatorSelfServiceViewModel">
+
+    <ScrollViewer>
+        <StackPanel Spacing="14" MaxWidth="480" HorizontalAlignment="Left">
+
+            <TextBlock Text="Creator Self-Service" FontSize="22" FontWeight="Bold" />
+            <TextBlock Text="Update your own stream/video link and platform details — no need to wait on an admin."
+                       Foreground="{DynamicResource MutedTextBrush}" TextWrapping="Wrap" />
+
+            <TextBlock Text="{Binding ErrorText}" Foreground="#E05656" IsVisible="{Binding HasError}" />
+
+            <Border Background="{DynamicResource CardBackgroundBrush}" CornerRadius="8" Padding="18" IsVisible="{Binding !IsLoading}">
+                <StackPanel Spacing="14">
+
+                    <StackPanel Spacing="2">
+                        <TextBlock Text="Signed up as" Foreground="{DynamicResource MutedTextBrush}" FontSize="12" />
+                        <TextBlock FontWeight="Bold">
+                            <Run Text="{Binding Name}" /><Run Text="   ·   Tier: " /><Run Text="{Binding Status}" />
+                        </TextBlock>
+                    </StackPanel>
+
+                    <StackPanel Spacing="4" IsVisible="{Binding HasSkin}">
+                        <TextBlock Text="Point Shop skin" Foreground="{DynamicResource MutedTextBrush}" FontSize="12" />
+                        <TextBlock Text="{Binding Skin}" />
+                    </StackPanel>
+
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="Link" Foreground="{DynamicResource MutedTextBrush}" FontSize="12" />
+                        <TextBox Text="{Binding Link}" Watermark="https://twitch.tv/exampleuser" />
+                    </StackPanel>
+
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="Platform" Foreground="{DynamicResource MutedTextBrush}" FontSize="12" />
+                        <ComboBox ItemsSource="{Binding PlatformOptions}" SelectedItem="{Binding Platform}" HorizontalAlignment="Stretch" />
+                    </StackPanel>
+
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="Content type" Foreground="{DynamicResource MutedTextBrush}" FontSize="12" />
+                        <ComboBox ItemsSource="{Binding ContentTypeOptions}" SelectedItem="{Binding ContentType}" HorizontalAlignment="Stretch" />
+                    </StackPanel>
+
+                    <TextBlock Text="{Binding SaveErrorText}" Foreground="#E05656" IsVisible="{Binding HasSaveError}" />
+                    <TextBlock Text="Saved." Foreground="#4CAF50" IsVisible="{Binding SaveSucceeded}" />
+
+                    <WrapPanel>
+                        <Button Content="Save" Command="{Binding SaveCommand}" IsEnabled="{Binding !IsSaving}" Margin="0,0,10,0" />
+                        <Button Content="Refresh" Command="{Binding RefreshCommand}" IsEnabled="{Binding !IsLoading}" />
+                    </WrapPanel>
+
+                </StackPanel>
+            </Border>
+
+        </StackPanel>
+    </ScrollViewer>
+
+</UserControl>

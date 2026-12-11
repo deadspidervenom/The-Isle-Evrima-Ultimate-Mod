@@ -1,0 +1,98 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:IsleCompanion.App.ViewModels.Admin"
+             xmlns:models="using:IsleCompanion.App.Models"
+             x:Class="IsleCompanion.App.Views.Admin.AdminKillfeedView"
+             x:DataType="vm:AdminKillfeedViewModel">
+
+    <DockPanel>
+
+        <StackPanel DockPanel.Dock="Top" Spacing="10" Margin="0,0,0,14">
+            <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="10">
+                <TextBlock Grid.Column="0" Text="Kill Feed" FontSize="22" FontWeight="Bold"
+                           VerticalAlignment="Center" />
+                <!-- This panel does not live-update; the log is appended
+                     server-side and nothing pushes it. The timestamp is
+                     what stops a stale list from reading as a quiet
+                     server. -->
+                <TextBlock Grid.Column="2" Text="{Binding LastUpdatedLabel}" FontSize="12"
+                           VerticalAlignment="Center"
+                           Foreground="{DynamicResource MutedTextBrush}"
+                           IsVisible="{Binding HasLastUpdated}" />
+                <Button Grid.Column="3" Content="Refresh" Command="{Binding RefreshCommand}"
+                        IsEnabled="{Binding !IsLoading}"
+                        ToolTip.Tip="Re-run the current search against the server" />
+            </Grid>
+            <TextBlock Foreground="{DynamicResource MutedTextBrush}" TextWrapping="Wrap">
+                Server-wide death log. Filter by a player's <Run FontWeight="Bold" Foreground="{DynamicResource PrimaryTextBrush}">Steam ID</Run>
+                — not their name, since names change and the log identifies people by ID.
+                Leave it blank for the most recent deaths across the whole server.
+                Deaths with nobody credited are shown too; they are part of the picture, not noise.
+            </TextBlock>
+
+            <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="8">
+                <TextBox Grid.Column="0" Text="{Binding SteamIdFilter}" Watermark="Steam ID (blank = whole server)" />
+                <ComboBox Grid.Column="1" ItemsSource="{Binding RoleOptions}"
+                          SelectedIndex="{Binding SelectedRoleIndex}" MinWidth="130" />
+                <Button Grid.Column="2" Content="Search" Command="{Binding RefreshCommand}"
+                        IsEnabled="{Binding !IsLoading}" />
+                <Button Grid.Column="3" Content="Clear" Command="{Binding ClearFilterCommand}"
+                        IsEnabled="{Binding !IsLoading}" />
+            </Grid>
+
+            <TextBlock Text="{Binding StatusText}" Foreground="{DynamicResource MutedTextBrush}"
+                       TextWrapping="Wrap" IsVisible="{Binding HasStatus}" />
+        </StackPanel>
+
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <ItemsControl ItemsSource="{Binding Entries}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="models:KillfeedEntry">
+                        <Border Background="{DynamicResource CardBackgroundBrush}" CornerRadius="8"
+                                Padding="14" Margin="0,0,0,6">
+                            <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto">
+
+                                <!-- The server's own sentence is the headline: it is the
+                                     same wording the victim sees on their own dead dino,
+                                     so an admin and a complaining player are looking at
+                                     identical text rather than two renderings. -->
+                                <TextBlock Grid.Row="0" Grid.Column="0" Text="{Binding HowDied}"
+                                           FontWeight="SemiBold" TextWrapping="Wrap" />
+
+                                <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding AtLocal, StringFormat='{}{0:g}'}"
+                                           Foreground="{DynamicResource MutedTextBrush}" FontSize="11"
+                                           VerticalAlignment="Center" Margin="10,0,0,0" />
+
+                                <TextBlock Grid.Row="1" Grid.ColumnSpan="2" Margin="0,4,0,0"
+                                           Foreground="{DynamicResource MutedTextBrush}" FontSize="12"
+                                           TextWrapping="Wrap">
+                                    <Run Text="Victim:" />
+                                    <Run Text="{Binding VictimLabel}" />
+                                    <Run Text=" (" /><Run Text="{Binding VictimSpecies}" /><Run Text=")" />
+                                    <Run Text="  •  " />
+                                    <Run Text="Killer:" />
+                                    <Run Text="{Binding KillerLabel}" />
+                                    <Run Text=" [" /><Run Text="{Binding KillerKindLabel}" /><Run Text="]" />
+                                </TextBlock>
+
+                                <!-- Steam IDs on their own line and selectable, because the
+                                     whole workflow here is copying one into the filter box
+                                     above (or into Player Management) to pivot on it. -->
+                                <SelectableTextBlock Grid.Row="2" Grid.ColumnSpan="2" Margin="0,4,0,0"
+                                                     Foreground="{DynamicResource MutedTextBrush}" FontSize="11"
+                                                     TextWrapping="Wrap">
+                                    <Run Text="victim " /><Run Text="{Binding VictimSteamId}" />
+                                    <Run Text="   killer " /><Run Text="{Binding KillerSteamId}" />
+                                    <Run Text="   dino " /><Run Text="{Binding VictimBaseName}" />
+                                </SelectableTextBlock>
+
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </ScrollViewer>
+
+    </DockPanel>
+
+</UserControl>

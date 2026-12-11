@@ -1,0 +1,85 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <BuiltInComInteropSupport>true</BuiltInComInteropSupport>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+	<AssemblyName>IsleCompanion</AssemblyName>
+	<RootNamespace>IsleCompanion.App</RootNamespace>
+	<LangVersion>latest</LangVersion>
+	<ImplicitUsings>enable</ImplicitUsings>
+	<!-- Icon shown on the built .exe itself (Explorer/taskbar/Alt-Tab) -->
+    <ApplicationIcon>Assets\app-icon.ico</ApplicationIcon>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- App/window icon (Assets\app-icon.ico), referenced via avares://IsleCompanion/Assets/app-icon.ico
+         (authority = AssemblyName below, i.e. "IsleCompanion" — NOT the
+         project/RootNamespace "IsleCompanion.App", which is a different
+         thing and does not resolve) -->
+    <AvaloniaResource Include="Assets\**" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!--
+        Avalonia 12 migration (from 11.1.3) — done specifically so
+        Avalonia.Controls.WebView (NativeWebView, §13.4) is available
+        without an Avalonia Accelerate commercial license: the WebView
+        control was a paid Accelerate-only component through the 11.3.x
+        line and only became FOSS/included as of Avalonia 12
+        (avaloniaui.net/blog/the-avalonia-webview-is-going-open-source).
+        Audited this codebase before bumping — no usage anywhere of the
+        APIs that actually break in 12 (IBinding/InstancedBinding/
+        BindingOperations, IDataObject/SetDataObjectAsync, custom window
+        chrome via SystemDecorations/ExtendClientAreaChromeHints/TitleBar/
+        CaptionButtons, AttachDevTools, or raw TopLevel casts) — this app
+        only ever used plain XAML {Binding} (compiled bindings were
+        already the project default pre-migration) and never wired up
+        DevTools at all, so that whole risk surface doesn't apply here.
+        Avalonia is MIT-licensed either way — see README §1/§2.
+    -->
+    <PackageReference Include="Avalonia" Version="12.0.1" />
+    <PackageReference Include="Avalonia.Desktop" Version="12.0.1" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="12.0.1" />
+    <PackageReference Include="Avalonia.Fonts.Inter" Version="12.0.1" />
+    <!--
+        §16 Point Shop Skins — the custom-skin color editor. NOT part of
+        core Avalonia/Avalonia.Desktop despite living in the "Avalonia.Controls"
+        C# namespace — ColorPicker/ColorView ship in their own separate
+        assembly (Avalonia.Controls.ColorPicker.dll), same "extra module,
+        own package, own theme StyleInclude" pattern Avalonia.Controls.WebView
+        below already follows. Version MUST match every other Avalonia.*
+        package above (confirmed 12.0.1 exists and depends on Avalonia
+        >=12.0.1, matching this project exactly) — see App.axaml's own
+        ColorPickerFluent StyleInclude, required for this control to render
+        at all (it has no default look without a theme's control template,
+        same as every other Avalonia control).
+    -->
+    <PackageReference Include="Avalonia.Controls.ColorPicker" Version="12.0.1" />
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.3.2" />
+    <!-- Registry access for CredentialService's machine-hash source (Windows only, §5.1) -->
+    <PackageReference Include="Microsoft.Win32.Registry" Version="5.0.0" />
+    <!--
+        ProtectedData/DataProtectionScope (DPAPI) used by TokenStore aren't
+        part of the base net8.0 BCL on a plain (non -windows) TargetFramework
+        — they only ship inline when targeting net8.0-windows. Since this
+        project deliberately stays on net8.0 (see BuiltInComInteropSupport/
+        other Windows-only calls done via runtime checks elsewhere, e.g.
+        CredentialService's registry access, rather than an -windows TFM),
+        pull the same APIs in via their standalone NuGet package instead.
+        Windows-only at runtime either way; TokenStore's own DPAPI calls are
+        unreachable on any other OS by construction (this is a WinExe app).
+    -->
+    <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="8.0.0" />
+    <!--
+        §13.4 embedded webview — NativeWebView, native platform rendering
+        (WebView2 on Windows, no bundled Chromium). FOSS as of Avalonia 12,
+        no license key/registration needed. See ContentCreatorViewerViewModel.
+    -->
+    <PackageReference Include="Avalonia.Controls.WebView" Version="12.0.1" />
+  </ItemGroup>
+
+</Project>

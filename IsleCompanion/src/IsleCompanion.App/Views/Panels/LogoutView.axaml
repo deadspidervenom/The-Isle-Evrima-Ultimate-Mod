@@ -1,0 +1,36 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:IsleCompanion.App.ViewModels.Panels"
+             x:Class="IsleCompanion.App.Views.Panels.LogoutView"
+             x:DataType="vm:LogoutViewModel">
+
+    <StackPanel Spacing="14" MaxWidth="520" HorizontalAlignment="Left">
+
+        <TextBlock Text="Log Out" FontSize="22" FontWeight="Bold" />
+
+        <Border Background="{DynamicResource CardBackgroundBrush}" CornerRadius="8" Padding="16">
+            <StackPanel Spacing="10">
+                <TextBlock Text="Log out to menu" FontWeight="SemiBold" />
+                <TextBlock Foreground="{DynamicResource MutedTextBrush}" TextWrapping="Wrap">
+                    Disconnects from this server and returns to the server chooser.
+                    Your saved servers are kept.
+                </TextBlock>
+                <Button Content="Log out to menu" Command="{Binding LogoutToMenuCommand}"
+                        HorizontalAlignment="Left" />
+            </StackPanel>
+        </Border>
+
+        <Border Background="{DynamicResource CardBackgroundBrush}" CornerRadius="8" Padding="16">
+            <StackPanel Spacing="10">
+                <TextBlock Text="Quit to desktop" FontWeight="SemiBold" />
+                <TextBlock Foreground="{DynamicResource MutedTextBrush}" TextWrapping="Wrap">
+                    Disconnects and closes Isle Companion entirely.
+                </TextBlock>
+                <Button Content="Quit to desktop" Command="{Binding QuitToDesktopCommand}"
+                        HorizontalAlignment="Left" />
+            </StackPanel>
+        </Border>
+
+    </StackPanel>
+
+</UserControl>

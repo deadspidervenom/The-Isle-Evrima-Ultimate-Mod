@@ -1,0 +1,42 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ovm="using:IsleCompanion.App.ViewModels.Overlays"
+             x:Class="IsleCompanion.App.Views.Overlays.MutationTrackerOverlayView"
+             x:DataType="ovm:MutationTrackerOverlayViewModel">
+
+    <!-- [Overlays] MUTATION TRACKER - a purple panel with a left accent bar: the unlockable mutations (locked first, with how
+         to unlock each), your active mutation slots underneath. Its own look on purpose, not a reskinned shell. -->
+    <Border VerticalAlignment="Top" Background="#EB120E1C" BorderBrush="#FFB388FF" BorderThickness="0,0,0,0" CornerRadius="4" Padding="0">
+        <Grid ColumnDefinitions="6,*">
+            <Border Grid.Column="0" Background="#FFB388FF" CornerRadius="4,0,0,4" />
+            <StackPanel Grid.Column="1" Spacing="6" Margin="14,12,14,12">
+                <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Text="MUTATIONS" Foreground="#FFB388FF" FontWeight="Bold" FontSize="15" />
+                    <TextBlock Grid.Column="1" Text="{Binding Species}" Foreground="#FFD9C8FF" FontSize="13" VerticalAlignment="Center" />
+                </Grid>
+                <TextBlock Text="{Binding SummaryText}" Foreground="#FFB8AEC9" FontSize="12" />
+
+                <ItemsControl ItemsSource="{Binding Rows}" IsVisible="{Binding HasDino}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="ovm:MutationRowViewModel">
+                            <Grid ColumnDefinitions="22,*" Margin="0,3">
+                                <TextBlock Text="{Binding Glyph}" Foreground="{Binding NameColor}" FontSize="13" VerticalAlignment="Top" />
+                                <StackPanel Grid.Column="1" Spacing="1">
+                                    <TextBlock Text="{Binding Heading}" Foreground="{Binding NameColor}" FontSize="13" FontWeight="SemiBold" />
+                                    <TextBlock Text="{Binding HowToUnlock}" IsVisible="{Binding ShowHow}" Foreground="#FF8D84A0" FontSize="10.5"
+                                               TextWrapping="Wrap" MaxLines="2" />
+                                </StackPanel>
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <TextBlock Text="{Binding OtherText}" IsVisible="{Binding HasOther}" Foreground="#FFD9C8FF" FontSize="11" TextWrapping="Wrap" Margin="0,4,0,0" />
+                <StackPanel IsVisible="{Binding HasActive}" Spacing="2" Margin="0,6,0,0">
+                    <TextBlock Text="ACTIVE ON THIS DINO" Foreground="#FFB388FF" FontSize="10" FontWeight="Bold" />
+                    <TextBlock Text="{Binding ActiveText}" Foreground="#FFEDE7FF" FontSize="12" TextWrapping="Wrap" />
+                </StackPanel>
+            </StackPanel>
+        </Grid>
+    </Border>
+</UserControl>

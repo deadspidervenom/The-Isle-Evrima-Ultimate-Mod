@@ -1,0 +1,141 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:IsleCompanion.App.ViewModels.Shell"
+        xmlns:models="using:IsleCompanion.App.Models"
+        x:Class="IsleCompanion.App.Views.Shell.ServerChooserWindow"
+        x:DataType="vm:ServerChooserViewModel"
+        Title="Isle Companion"
+        Icon="avares://IsleCompanion/Assets/app-icon.ico"
+        Width="560" Height="520"
+        MinWidth="460" MinHeight="420"
+        WindowStartupLocation="CenterScreen"
+        Background="{DynamicResource PanelBackgroundBrush}">
+
+    <!--
+        Four pages in one window, swapped by IsVisible. See
+        ServerChooserViewModel's own remarks for why this isn't four
+        windows. Only ever one is visible: the four flags are derived from
+        a single Page enum, so they cannot disagree.
+    -->
+    <Grid Margin="28">
+
+        <!-- ═══ MENU ═══ -->
+        <StackPanel Spacing="14" VerticalAlignment="Center" IsVisible="{Binding IsMenuPage}">
+            <TextBlock Text="ISLE COMPANION" FontSize="13" FontWeight="Bold" LetterSpacing="1"
+                       HorizontalAlignment="Center" Foreground="{DynamicResource MutedTextBrush}" />
+            <TextBlock Text="Choose a server" FontSize="24" FontWeight="Bold"
+                       HorizontalAlignment="Center" Margin="0,0,0,10" />
+
+            <Button Content="Direct connect" Command="{Binding GoDirectConnectCommand}"
+                    HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Padding="0,12" />
+            <Button Content="Server list" Command="{Binding GoServerListCommand}"
+                    HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Padding="0,12" />
+            <Button Content="Exit" Command="{Binding ExitCommand}"
+                    HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Padding="0,12" />
+
+            <TextBlock Text="{Binding ErrorText}" Foreground="#E05656" TextWrapping="Wrap"
+                       HorizontalAlignment="Center" IsVisible="{Binding HasError}" Margin="0,8,0,0" />
+        </StackPanel>
+
+        <!-- ═══ DIRECT CONNECT ═══ -->
+        <DockPanel IsVisible="{Binding IsDirectPage}">
+            <TextBlock DockPanel.Dock="Top" Text="Direct connect" FontSize="22" FontWeight="Bold"
+                       Margin="0,0,0,18" />
+
+            <StackPanel DockPanel.Dock="Top" Spacing="12">
+                <StackPanel Spacing="4">
+                    <TextBlock Text="Address" FontSize="12" Foreground="{DynamicResource MutedTextBrush}" />
+                    <TextBox Text="{Binding DirectHost}" Watermark="e.g. 203.0.113.10 or play.example.com" />
+                </StackPanel>
+                <StackPanel Spacing="4">
+                    <TextBlock Text="Port" FontSize="12" Foreground="{DynamicResource MutedTextBrush}" />
+                    <TextBox Text="{Binding DirectPort}" Watermark="27021" MaxWidth="140"
+                             HorizontalAlignment="Left" />
+                </StackPanel>
+
+                <TextBlock Text="{Binding ErrorText}" Foreground="#E05656" TextWrapping="Wrap"
+                           IsVisible="{Binding HasError}" />
+
+                <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,8,0,0">
+                    <Button Content="Connect" Command="{Binding DirectConnectCommand}" IsDefault="True" />
+                    <Button Content="Back" Command="{Binding BackToMenuCommand}" />
+                </StackPanel>
+            </StackPanel>
+        </DockPanel>
+
+        <!-- ═══ SERVER LIST ═══ -->
+        <DockPanel IsVisible="{Binding IsListPage}">
+            <TextBlock DockPanel.Dock="Top" Text="Server list" FontSize="22" FontWeight="Bold"
+                       Margin="0,0,0,14" />
+
+            <!-- Buttons docked to the bottom so the list gets the remaining
+                 height rather than the list pushing them off-window once
+                 enough servers are saved. -->
+            <StackPanel DockPanel.Dock="Bottom" Spacing="8" Margin="0,14,0,0">
+                <TextBlock Text="{Binding ErrorText}" Foreground="#E05656" TextWrapping="Wrap"
+                           IsVisible="{Binding HasError}" />
+                <WrapPanel>
+                    <!-- Connect / Edit / Delete act on the selected row, so
+                         they stay disabled until there is one. -->
+                    <Button Content="Connect" Command="{Binding ConnectSelectedCommand}"
+                            IsEnabled="{Binding HasSelection}" Margin="0,0,8,8" />
+                    <Button Content="Add server" Command="{Binding AddServerCommand}" Margin="0,0,8,8" />
+                    <Button Content="Edit server" Command="{Binding EditServerCommand}"
+                            IsEnabled="{Binding HasSelection}" Margin="0,0,8,8" />
+                    <Button Content="Delete server" Command="{Binding DeleteServerCommand}"
+                            IsEnabled="{Binding HasSelection}" Margin="0,0,8,8" />
+                    <Button Content="Back" Command="{Binding BackToMenuCommand}" Margin="0,0,0,8" />
+                </WrapPanel>
+            </StackPanel>
+
+            <TextBlock DockPanel.Dock="Top" Text="No servers saved yet — use Add server."
+                       Foreground="{DynamicResource MutedTextBrush}"
+                       IsVisible="{Binding HasNoServers}" Margin="0,0,0,8" />
+
+            <ListBox ItemsSource="{Binding Servers}" SelectedItem="{Binding SelectedServer}"
+                     Background="Transparent">
+                <ListBox.ItemTemplate>
+                    <DataTemplate x:DataType="models:ServerEntry">
+                        <StackPanel Spacing="2" Margin="2,4">
+                            <TextBlock Text="{Binding DisplayName}" FontWeight="SemiBold" />
+                            <TextBlock Text="{Binding EndpointLabel}" FontSize="11"
+                                       Foreground="{DynamicResource MutedTextBrush}" />
+                        </StackPanel>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+        </DockPanel>
+
+        <!-- ═══ ADD / EDIT ═══ -->
+        <DockPanel IsVisible="{Binding IsEditorPage}">
+            <TextBlock DockPanel.Dock="Top" Text="{Binding EditorTitle}" FontSize="22" FontWeight="Bold"
+                       Margin="0,0,0,18" />
+
+            <StackPanel DockPanel.Dock="Top" Spacing="12">
+                <StackPanel Spacing="4">
+                    <TextBlock Text="Display name" FontSize="12" Foreground="{DynamicResource MutedTextBrush}" />
+                    <TextBox Text="{Binding EditName}" Watermark="Must be unique" />
+                </StackPanel>
+                <StackPanel Spacing="4">
+                    <TextBlock Text="Address" FontSize="12" Foreground="{DynamicResource MutedTextBrush}" />
+                    <TextBox Text="{Binding EditHost}" Watermark="e.g. 203.0.113.10 or play.example.com" />
+                </StackPanel>
+                <StackPanel Spacing="4">
+                    <TextBlock Text="Port" FontSize="12" Foreground="{DynamicResource MutedTextBrush}" />
+                    <TextBox Text="{Binding EditPort}" Watermark="27021" MaxWidth="140"
+                             HorizontalAlignment="Left" />
+                </StackPanel>
+
+                <TextBlock Text="{Binding ErrorText}" Foreground="#E05656" TextWrapping="Wrap"
+                           IsVisible="{Binding HasError}" />
+
+                <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,8,0,0">
+                    <Button Content="Save" Command="{Binding SaveServerCommand}" IsDefault="True" />
+                    <Button Content="Cancel" Command="{Binding CancelEditCommand}" />
+                </StackPanel>
+            </StackPanel>
+        </DockPanel>
+
+    </Grid>
+
+</Window>

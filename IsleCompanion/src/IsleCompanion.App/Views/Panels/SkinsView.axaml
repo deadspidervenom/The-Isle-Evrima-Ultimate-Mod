@@ -1,0 +1,213 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:IsleCompanion.App.ViewModels.Panels"
+             xmlns:views="using:IsleCompanion.App.Views.Panels"
+             x:Class="IsleCompanion.App.Views.Panels.SkinsView"
+             x:DataType="vm:SkinsViewModel">
+
+    <!--
+        Apply-only — see SkinsViewModel's own doc comment. Buying/unlocking
+        anything lives entirely on the separate Skin Shop page. There is
+        exactly ONE color editor on this whole page (above the slot list) —
+        a slot is a save target, not its own editor.
+    -->
+    <UserControl.Styles>
+        <Style Selector="Border.skinTile">
+            <Setter Property="Background" Value="{DynamicResource CardBackgroundBrush}" />
+            <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="Padding" Value="14" />
+            <Setter Property="Width" Value="240" />
+        </Style>
+        <Style Selector="Border.swatch">
+            <Setter Property="Width" Value="20" />
+            <Setter Property="Height" Value="20" />
+            <Setter Property="CornerRadius" Value="4" />
+            <Setter Property="BorderBrush" Value="#40FFFFFF" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Margin" Value="0,0,4,4" />
+        </Style>
+    </UserControl.Styles>
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Spacing="20" MaxWidth="900" HorizontalAlignment="Left">
+
+            <StackPanel Spacing="12">
+                <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Grid.Column="0" Text="Skins" FontSize="22" FontWeight="Bold" VerticalAlignment="Center" />
+                    <Button Grid.Column="1" Content="Refresh" Command="{Binding RefreshCommand}" IsEnabled="{Binding !IsLoading}" />
+                </Grid>
+                <TextBlock Text="{Binding StatusText}" Foreground="{DynamicResource MutedTextBrush}"
+                            IsVisible="{Binding StatusText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            </StackPanel>
+
+            <!-- Only shown when the server has the feature on. The unlock itself is bought
+                 in the Skin Shop (this page is apply-only); here the player just switches it on or off. -->
+            <Border Background="{DynamicResource CardBackgroundBrush}" CornerRadius="8" Padding="16"
+                    IsVisible="{Binding AnimatedSkinsAvailable}">
+                <StackPanel Spacing="6">
+                    <TextBlock Text="Animated Skins" FontWeight="Bold" />
+                    <StackPanel Spacing="4" IsVisible="{Binding AnimatedSkinsUnlocked}">
+                        <CheckBox Content="Animate my skin" IsChecked="{Binding AnimationEnabled}" />
+                        <TextBlock Text="When on, an animated preset moves on your dino. Off shows its normal, still colours."
+                                   TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource MutedTextBrush}" />
+                    </StackPanel>
+                    <TextBlock Text="{Binding AnimatedSkinsUnlockCost, StringFormat='Locked — animated presets show their still colours until you unlock animated skins in the Skin Shop ({0} pts).'}"
+                               TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource MutedTextBrush}"
+                               IsVisible="{Binding !AnimatedSkinsUnlocked}" />
+                </StackPanel>
+            </Border>
+
+            <!-- Owned presets -->
+            <StackPanel Spacing="10">
+                <TextBlock Text="Your Presets" FontSize="16" FontWeight="SemiBold" />
+                <TextBlock Text="You don't own any presets yet — buy some from the Skin Shop." Foreground="{DynamicResource MutedTextBrush}"
+                            IsVisible="{Binding HasNoOwnedPresets}" />
+                <ItemsControl ItemsSource="{Binding OwnedPresets}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate DataType="vm:OwnedPresetRowViewModel">
+                            <Border Classes="skinTile" Margin="0,0,10,10">
+                                <StackPanel Spacing="8">
+                                    <TextBlock Text="{Binding Name}" FontWeight="Bold" TextTrimming="CharacterEllipsis" />
+                                    <!-- only when the preset has one-->
+                                    <views:SkinScreenshotView DataContext="{Binding Screenshot}" />
+                                    <TextBlock Text="Animated" FontSize="11" FontWeight="SemiBold" Foreground="#6FA8FF"
+                                               IsVisible="{Binding IsAnimated}" />
+                                    <ItemsControl ItemsSource="{Binding Swatches}">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate DataType="vm:SkinSwatch">
+                                                <Border Classes="swatch" Background="{Binding Brush}" ToolTip.Tip="{Binding Label}" />
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                    <TextBlock Text="Shows its still colours until you unlock animated skins." FontSize="11"
+                                               TextWrapping="Wrap" Foreground="{DynamicResource MutedTextBrush}"
+                                               IsVisible="{Binding ShowLockedHint}" />
+                                    <Button Content="Apply to My Dino" Command="{Binding ApplyCommand}"
+                                            IsEnabled="{Binding !IsBusy}" HorizontalAlignment="Stretch" />
+                                </StackPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+
+            <!-- Custom skins -->
+            <StackPanel Spacing="10">
+                <TextBlock Text="Your Custom Skins" FontSize="16" FontWeight="SemiBold" />
+
+                <TextBlock Text="Unlock custom skins from the Skin Shop to get your own save slots and color editor."
+                            Foreground="{DynamicResource MutedTextBrush}" TextWrapping="Wrap"
+                            IsVisible="{Binding !CustomSkinsUnlocked}" />
+                <TextBlock Text="Custom skins are currently disabled by an admin." Foreground="#E0A030"
+                            IsVisible="{Binding !CustomSkinsEnabled}" />
+
+                <StackPanel Spacing="16" IsVisible="{Binding CustomSkinsUnlocked}">
+
+                    <!-- Auto-reapply preferences -->
+                    <Border Background="{DynamicResource CardBackgroundBrush}" CornerRadius="8" Padding="16">
+                        <StackPanel Spacing="6">
+                            <TextBlock Text="Keep My Skin" FontWeight="Bold" />
+                            <TextBlock Text="Automatically re-apply the last skin you used — applies to whichever skin (preset or custom) you last hit Apply on."
+                                        TextWrapping="Wrap" Foreground="{DynamicResource MutedTextBrush}" FontSize="12" />
+                            <CheckBox Content="Re-apply on login" IsChecked="{Binding ReapplyOnLogin}" />
+                            <CheckBox Content="Re-apply on respawn" IsChecked="{Binding ReapplyOnRespawn}" />
+                        </StackPanel>
+                    </Border>
+
+                    <!-- The one shared editor -->
+                    <Border Background="{DynamicResource CardBackgroundBrush}" CornerRadius="8" Padding="16">
+                        <StackPanel Spacing="10">
+                            <TextBlock Text="Editor" FontWeight="Bold" />
+                            <TextBlock Text="Edit colors here, then use a slot's &quot;Save Editor Here&quot; button below to keep them."
+                                        TextWrapping="Wrap" Foreground="{DynamicResource MutedTextBrush}" FontSize="12" />
+
+                            <ItemsControl ItemsSource="{Binding EditorFields}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate DataType="vm:SkinColorFieldViewModel">
+                                        <StackPanel Margin="0,0,14,10" Spacing="4" Width="110">
+                                            <TextBlock Text="{Binding Label}" FontSize="12" Foreground="{DynamicResource MutedTextBrush}" />
+                                            <ColorPicker Color="{Binding Color}" IsAlphaEnabled="False" IsEnabled="{Binding !IsAnimated}" HorizontalAlignment="Left" />
+                                            <TextBlock Text="= first animation colour" FontSize="10" Foreground="{DynamicResource MutedTextBrush}" IsVisible="{Binding IsAnimated}" />
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+
+                            <!-- Player-made animation for this skin, saved into the slot together with the
+                                 colours above. Needs the animated-skins unlock (bought in the Skin Shop; admins are exempt) and
+                                 is limited to a few colours per animation (the server's animated_skin_max_colors). The colours
+                                 above stay the skin's still look. Share codes carry the still colours only. -->
+                            <StackPanel IsVisible="{Binding CanAuthorAnimation}">
+                                <views:SkinAnimationEditorView DataContext="{Binding Animation}" />
+                            </StackPanel>
+                            <TextBlock Text="Unlock animated skins in the Skin Shop to give this skin an animation."
+                                       TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource MutedTextBrush}"
+                                       IsVisible="{Binding ShowAnimationLockedHint}" />
+
+                            <Grid ColumnDefinitions="*,Auto">
+                                <TextBox Grid.Column="0" Text="{Binding ImportCode}" Watermark="Paste a share code to import it into the editor..."
+                                            FontFamily="Consolas,monospace" FontSize="12" Margin="0,0,8,0" />
+                                <Button Grid.Column="1" Content="Import" Command="{Binding ImportFromCodeCommand}" />
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Slots: save targets, not editors -->
+                    <ItemsControl ItemsSource="{Binding CustomSlots}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate DataType="vm:CustomSkinSlotViewModel">
+                                <Border Classes="skinTile" Margin="0,0,10,10">
+                                    <StackPanel Spacing="8">
+                                        <TextBlock Text="{Binding SlotTitle}" FontWeight="Bold" />
+                                        <TextBlock Text="Animated" FontSize="11" FontWeight="SemiBold" Foreground="#6FA8FF"
+                                                   IsVisible="{Binding IsAnimated}" />
+
+                                        <ItemsControl ItemsSource="{Binding Swatches}">
+                                            <ItemsControl.ItemsPanel>
+                                                <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                                            </ItemsControl.ItemsPanel>
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate DataType="vm:SkinSwatch">
+                                                    <Border Classes="swatch" Background="{Binding Brush}" ToolTip.Tip="{Binding Label}" />
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                        <TextBlock Text="Empty" Foreground="{DynamicResource MutedTextBrush}" FontSize="12"
+                                                    IsVisible="{Binding !Saved}" />
+
+                                        <TextBox Text="{Binding ShareCode}" IsReadOnly="True" FontFamily="Consolas,monospace" FontSize="11"
+                                                    IsVisible="{Binding HasShareCode}" />
+
+                                        <Button Content="Load into Editor" Command="{Binding LoadCommand}"
+                                                IsEnabled="{Binding Saved}" HorizontalAlignment="Stretch" />
+                                        <Button Content="Save Editor Here" Command="{Binding SaveHereCommand}"
+                                                IsEnabled="{Binding !IsSaving}" HorizontalAlignment="Stretch" />
+                                        <Button Content="Apply to My Dino" Command="{Binding ApplyCommand}"
+                                                IsEnabled="{Binding Saved}" HorizontalAlignment="Stretch" />
+                                        <Button Content="Clear Slot" Command="{Binding ClearCommand}"
+                                                IsEnabled="{Binding Saved}" HorizontalAlignment="Stretch" />
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                </StackPanel>
+            </StackPanel>
+
+        </StackPanel>
+    </ScrollViewer>
+
+</UserControl>

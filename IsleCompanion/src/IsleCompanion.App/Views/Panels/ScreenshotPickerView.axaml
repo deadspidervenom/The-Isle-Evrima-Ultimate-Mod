@@ -1,0 +1,22 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:IsleCompanion.App.ViewModels.Panels"
+             x:Class="IsleCompanion.App.Views.Panels.ScreenshotPickerView"
+             x:DataType="vm:ScreenshotPickerViewModel">
+
+    <!-- Optional picture of the skin on a dino (png / jpg / webp / gif - GIFs play).
+         PRIMARY: "Upload image…" stores the file on this ETUM server and fills the box with its etum: reference.
+         OPTIONAL: paste a direct link instead (Imgur, or any host you control). Empty = no screenshot. -->
+    <StackPanel Spacing="4">
+        <TextBlock Text="Screenshot (optional)" FontSize="12" Foreground="{DynamicResource MutedTextBrush}" />
+        <Grid ColumnDefinitions="*,Auto,Auto">
+            <TextBox Grid.Column="0" Text="{Binding Url}" Watermark="Upload an image, or paste a link (https://i.imgur.com/…)" />
+            <Button Grid.Column="1" x:Name="UploadButton" Content="Upload image…" IsEnabled="{Binding !IsBusy}" Margin="8,0,0,0" />
+            <Button Grid.Column="2" Content="Preview" Command="{Binding PreviewCommand}" Margin="8,0,0,0" />
+        </Grid>
+        <TextBlock Text="{Binding Status}" FontSize="12" Foreground="{DynamicResource MutedTextBrush}" TextWrapping="Wrap" />
+        <Border IsVisible="{Binding HasPreview}" CornerRadius="6" ClipToBounds="True" Height="160" Width="240" HorizontalAlignment="Left">
+            <Image Source="{Binding Preview}" Stretch="UniformToFill" />
+        </Border>
+    </StackPanel>
+</UserControl>

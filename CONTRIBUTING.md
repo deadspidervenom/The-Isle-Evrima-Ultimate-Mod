@@ -17,18 +17,18 @@ Thanks for taking an interest in this project. Before opening an issue or pull r
 
 - **Suggesting a feature:** Open an issue describing what you'd like to see. Include why it'd be useful and, if you have thoughts, how it might work.
 - **Reporting a bug:** Open an issue with steps to reproduce, expected behavior, and actual behavior.
-- **Submitting code:** Once the project source is public, open a pull request referencing the related issue. Keep changes focused and explain your reasoning in the PR description.
-- **Testing:** Several in-progress features need testers. Flag your interest on the relevant issue.
+- **Submitting code:** Open a pull request referencing the related issue. Keep changes focused and explain your reasoning in the PR description.
+- **Testing:** Features that are not yet confirmed need testers (see [docs/STATUS.md](docs/STATUS.md)). Flag your interest on the relevant issue.
 
 ## What Gets Prioritized
 
 - Features that fit the project's core principles (optional/toggleable, server-side, admin-controlled config — see the README).
-- Bug fixes and stability improvements for "Working On" features.
+- Bug fixes and stability improvements for the features listed as built in [docs/STATUS.md](docs/STATUS.md).
 - Clear, well-explained feature requests over vague ones.
 
 ## What Won't Be Accepted
 
-- Contributions that attempt to circumvent the developer mode lock or otherwise go against the base game developers' wishes (see README's "Currently Unplanned" section).
+- Contributions that attempt to circumvent the developer mode lock or otherwise go against the base game developers' wishes.
 - Contributions that add unnecessary UE4SS dependencies.
 - Contributions that conflict with the AGPL-3.0 license (e.g. bundling closed-source dependencies that can't be redistributed under AGPL terms).
 

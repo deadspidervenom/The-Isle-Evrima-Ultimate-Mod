@@ -1,0 +1,130 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:IsleCompanion.App.ViewModels.Panels"
+             x:Class="IsleCompanion.App.Views.Panels.SkinAnimationEditorView"
+             x:DataType="vm:SkinAnimationEditorViewModel">
+
+    <!-- Shared by the Shop Editor (admin presets) and the Skins page's custom-skin editor (player-made).
+         DataContext = SkinAnimationEditorViewModel. Everything it shows - the previews, the types, the
+         colour steps - is driven by that one view model, so both places behave identically; only the
+         maximum number of colours per animation differs (set on the view model). -->
+    <StackPanel Spacing="10">
+        <!-- ── ─────────────────────────────────────────
+             Each colour field can get its OWN animation: a type, a loop
+             length, an optional start offset, and 2 or more colours it
+             moves through. The static colour above stays the skin's
+             normal look (animation off / not unlocked / animated skins
+             switched off on the server). Admin-made animations have no
+             colour limit. The previews are drawn here from the same
+             maths the server uses, so what moves here moves on the dino. -->
+        <TextBlock Text="Animation" FontWeight="Bold" Margin="0,14,0,0" />
+        <TextBlock Text="Tick a colour to give it its own animation. The colour above is its normal, still look; the animation moves it through the colours you add here."
+                   FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource MutedTextBrush}" />
+
+        <StackPanel Spacing="4">
+            <TextBlock Text="Live preview — whole skin" FontSize="12" Foreground="{DynamicResource MutedTextBrush}" />
+            <ItemsControl ItemsSource="{Binding PreviewSwatches}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate DataType="vm:SkinSwatch">
+                        <Border Width="34" Height="34" CornerRadius="5" Margin="0,0,6,6"
+                                BorderBrush="#40FFFFFF" BorderThickness="1"
+                                Background="{Binding Brush}" ToolTip.Tip="{Binding Label}" />
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </StackPanel>
+
+        <ItemsControl ItemsSource="{Binding Fields}">
+            <ItemsControl.ItemTemplate>
+                <DataTemplate DataType="vm:FieldAnimationViewModel">
+                    <Border Background="{DynamicResource ControlBackgroundBrush}" CornerRadius="6"
+                            Padding="12" Margin="0,0,0,8">
+                        <StackPanel Spacing="10">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <CheckBox Grid.Column="0" IsChecked="{Binding Enabled}" Content="{Binding Label}"
+                                          FontWeight="SemiBold" />
+                                <Border Grid.Column="1" Width="28" Height="28" CornerRadius="4"
+                                        BorderBrush="#40FFFFFF" BorderThickness="1"
+                                        Background="{Binding PreviewSwatch.Brush}" />
+                            </Grid>
+
+                            <StackPanel Spacing="10" IsVisible="{Binding Enabled}">
+                                <WrapPanel>
+                                    <StackPanel Spacing="4" Margin="0,0,16,6">
+                                        <TextBlock Text="Type" FontSize="12" Foreground="{DynamicResource MutedTextBrush}" />
+                                        <ComboBox ItemsSource="{x:Static vm:SkinAnimationTypes.All}"
+                                                  SelectedItem="{Binding SelectedType}" MinWidth="150">
+                                            <ComboBox.ItemTemplate>
+                                                <DataTemplate DataType="vm:AnimationTypeOption">
+                                                    <TextBlock Text="{Binding Label}" />
+                                                </DataTemplate>
+                                            </ComboBox.ItemTemplate>
+                                        </ComboBox>
+                                    </StackPanel>
+                                    <StackPanel Spacing="4" Margin="0,0,16,6">
+                                        <TextBlock Text="Loop length (seconds)" FontSize="12" Foreground="{DynamicResource MutedTextBrush}" />
+                                        <NumericUpDown Value="{Binding DurationSeconds}" Minimum="0.5" Maximum="600"
+                                                       Increment="0.5" FormatString="0.0" Width="140" />
+                                    </StackPanel>
+                                    <StackPanel Spacing="4" Margin="0,0,16,6">
+                                        <TextBlock Text="Start offset (seconds)" FontSize="12" Foreground="{DynamicResource MutedTextBrush}" />
+                                        <NumericUpDown Value="{Binding PhaseSeconds}" Minimum="0" Maximum="600"
+                                                       Increment="0.5" FormatString="0.0" Width="140"
+                                                       ToolTip.Tip="Shifts where in the loop this colour starts, so several animated colours can run out of step with each other." />
+                                    </StackPanel>
+                                </WrapPanel>
+
+                                <TextBlock Text="{Binding TypeHint}" FontSize="12" TextWrapping="Wrap"
+                                           Foreground="{DynamicResource MutedTextBrush}" />
+                                <TextBlock Text="{Binding SharpWarning}" FontSize="12" TextWrapping="Wrap" Foreground="#E0A030"
+                                           IsVisible="{Binding SharpWarning, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+                                <TextBlock Text="Colours, in order" FontSize="12" Foreground="{DynamicResource MutedTextBrush}" />
+                                <ItemsControl ItemsSource="{Binding Steps}">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate DataType="vm:AnimationColorViewModel">
+                                            <StackPanel Orientation="Horizontal" Spacing="4" Margin="0,0,14,8">
+                                                <ColorPicker Color="{Binding Color}" IsAlphaEnabled="False" />
+                                                <Button Content="✕" Command="{Binding RemoveCommand}"
+                                                        ToolTip.Tip="Remove this colour (an animation needs at least 2)" />
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <StackPanel Orientation="Horizontal" Spacing="10">
+                                    <Button Content="Add colour" Command="{Binding AddColorCommand}" />
+                                    <TextBlock Text="{Binding ColorCountLabel}" VerticalAlignment="Center" FontSize="12"
+                                               Foreground="{DynamicResource MutedTextBrush}" />
+                                </StackPanel>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+        <!-- Share code: the whole skin (still colours + every field's animation, timing and colours) as one short
+             code — made and read in the app, nothing extra is stored. Paste a code and Apply to replace everything above. -->
+        <Border Background="{DynamicResource ControlBackgroundBrush}" CornerRadius="6" Padding="12">
+            <StackPanel Spacing="8">
+                <TextBlock Text="Share code" FontWeight="SemiBold" />
+                <TextBlock Text="Make a code to share this whole skin, or paste one and Apply it. Applying replaces the colours and animations above."
+                           FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource MutedTextBrush}" />
+                <TextBox Text="{Binding CodeText}" AcceptsReturn="False" TextWrapping="Wrap" />
+                <StackPanel Orientation="Horizontal" Spacing="10">
+                    <Button Content="Make code" Command="{Binding MakeCodeCommand}" />
+                    <Button Content="Apply code" Command="{Binding ApplyCodeCommand}" />
+                </StackPanel>
+                <TextBlock Text="{Binding CodeStatus}" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource MutedTextBrush}"
+                           IsVisible="{Binding CodeStatus, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            </StackPanel>
+        </Border>
+    </StackPanel>
+
+</UserControl>

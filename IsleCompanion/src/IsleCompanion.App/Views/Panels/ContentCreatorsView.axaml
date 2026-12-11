@@ -1,0 +1,200 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:IsleCompanion.App.ViewModels.Panels"
+             xmlns:models="using:IsleCompanion.App.Models"
+             xmlns:views="using:IsleCompanion.App.Views.Panels"
+             xmlns:converters="using:IsleCompanion.App.Converters"
+             x:Class="IsleCompanion.App.Views.Panels.ContentCreatorsView"
+             x:DataType="vm:ContentCreatorsViewModel">
+
+    <UserControl.Styles>
+        <!-- Makes each creator row look like the old plain Border, but clickable -->
+        <Style Selector="Button.creatorRow">
+            <Setter Property="Background" Value="{DynamicResource CardBackgroundBrush}" />
+            <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="Padding" Value="14" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <!--
+                Layout: fixed width rather than Stretch — a
+                WrapPanel (see below) wraps based on each child's measured
+                width, so tiles need a real width to wrap left-to-right
+                instead of each one claiming a full row on its own the way
+                Stretch did inside the old vertical StackPanel.
+            -->
+            <Setter Property="Width" Value="280" />
+        </Style>
+        <Style Selector="Button.creatorRow:pointerover /template/ ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource SeparatorBrush}" />
+        </Style>
+        <!--
+            [Content Creators palette, 2026-09-12] Smaller than
+            ContentCreatorSkinsView's own Border.swatch (20x20) — this tile
+            is a narrower 280px card carrying more text already, and this
+            is a secondary preview rather than that page's main content.
+        -->
+        <Style Selector="Border.creatorSwatch">
+            <Setter Property="Width" Value="14" />
+            <Setter Property="Height" Value="14" />
+            <Setter Property="CornerRadius" Value="3" />
+            <Setter Property="BorderBrush" Value="#40FFFFFF" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Margin" Value="0,0,3,3" />
+        </Style>
+    </UserControl.Styles>
+
+    <Grid>
+
+        <!-- ── List view (Viewing == null) ─────────────────────────────────── -->
+        <DockPanel IsVisible="{Binding Viewing, Converter={x:Static ObjectConverters.IsNull}}">
+
+            <!--
+                Layout: buttons/filters/search moved to the top,
+                docked so they stay put while the tile area below scrolls.
+            -->
+            <StackPanel DockPanel.Dock="Top" Spacing="12" Margin="0,0,0,14">
+
+                <TextBlock Text="Content Creators" FontSize="22" FontWeight="Bold" />
+
+                <TextBlock Text="{Binding ErrorText}" Foreground="#E05656" IsVisible="{Binding HasError}" />
+
+                <WrapPanel>
+                    <Button Content="Refresh" Command="{Binding RefreshCommand}" IsEnabled="{Binding !IsLoading}" Margin="0,0,10,10" />
+
+                    <TextBox Text="{Binding SearchText}" Watermark="Search creators…" Width="200" Margin="0,0,10,10" />
+
+                    <!--
+                        Filters: single-select per dimension —
+                        a ComboBox's SelectedItem IS a "pick one" control by
+                        construction, and each list's own options are
+                        auto-populated from whatever's actually present in
+                        the current roster (see
+                        ContentCreatorsViewModel.RebuildFilterOptions) —
+                        picking "All" is how a dimension goes back to
+                        unfiltered.
+                    -->
+                    <ComboBox ItemsSource="{Binding AvailablePlatforms}" SelectedItem="{Binding SelectedPlatformFilter}" Width="130" Margin="0,0,10,10" />
+                    <ComboBox ItemsSource="{Binding AvailableContentTypes}" SelectedItem="{Binding SelectedContentTypeFilter}" Width="130" Margin="0,0,10,10" />
+                    <ComboBox ItemsSource="{Binding AvailableStatuses}" SelectedItem="{Binding SelectedStatusFilter}" Width="130" Margin="0,0,10,10" />
+                </WrapPanel>
+
+            </StackPanel>
+
+            <!--
+                Layout: scrollViewer for the actual scrollbar the
+                old plain ItemsControl never had, and a WrapPanel (instead
+                of the ItemsControl's default vertical StackPanel) so tiles
+                flow left-to-right and wrap to a new row once they run out
+                of horizontal room, rather than stacking one-per-row.
+            -->
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <ItemsControl ItemsSource="{Binding FilteredAffiliates}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <WrapPanel />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate DataType="models:AffiliateInfo">
+                            <Button Classes="creatorRow" Margin="0,0,10,10"
+                                    Command="{Binding $parent[ItemsControl].((vm:ContentCreatorsViewModel)DataContext).OpenCreatorCommand}"
+                                    CommandParameter="{Binding}">
+                                <StackPanel Spacing="4">
+                                    <TextBlock Text="{Binding Name}" FontSize="16" FontWeight="Bold" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Text="{Binding Platform}" Foreground="{DynamicResource MutedTextBrush}" />
+                                    <TextBlock Text="{Binding ContentType}" Foreground="{DynamicResource MutedTextBrush}" />
+                                    <TextBlock Text="{Binding Link}" TextTrimming="CharacterEllipsis" />
+
+                                    <!--
+                                        per-row stats — this player's
+                                        own watch time/points from this
+                                        creator, merged in after the tile
+                                        already renders (see
+                                        ContentCreatorsViewModel.MergeMyStatsAsync)
+                                        — starts blank at 0h/0 pts for every
+                                        row rather than the tile waiting on
+                                        this to display at all.
+                                    -->
+                                    <TextBlock Foreground="{DynamicResource MutedTextBrush}" FontSize="12">
+                                        <Run Text="{Binding WatchHours, StringFormat='{}{0:0.0}h watched'}" />
+                                        <Run Text=" · " />
+                                        <Run Text="{Binding PointsEarned, StringFormat='{}{0} pts earned'}" />
+                                    </TextBlock>
+                                    <!-- Names the actual skin rather
+                                         than saying "Skin unlocked" about an unnamed
+                                         thing, and shows nothing at all for a creator
+                                         whose Content_Creator_Skin resolves to no
+                                         preset (the seeded "example_id" placeholder
+                                         being the case that prompted this).
+
+                                         Two mutually-exclusive TextBlocks rather than
+                                         one with a conditional Foreground: compiled
+                                         bindings would need a converter for that, and
+                                         the two flags are derived from one source so
+                                         they cannot both be true. -->
+                                    <TextBlock Text="{Binding SkinBadgeText}" Foreground="#4CAF50"
+                                               FontSize="12" FontWeight="Bold"
+                                               TextTrimming="CharacterEllipsis"
+                                               IsVisible="{Binding ShowSkinUnlocked}" />
+                                    <TextBlock Text="{Binding SkinBadgeText}"
+                                               Foreground="{DynamicResource MutedTextBrush}"
+                                               FontSize="12"
+                                               TextTrimming="CharacterEllipsis"
+                                               IsVisible="{Binding ShowSkinOffer}" />
+
+                                    <!--
+                                        [Content Creators palette, 2026-09-12]
+                                        The actual colors behind SkinBadgeText
+                                        above, not just the name/unlock state —
+                                        same swatch grid ContentCreatorSkinsView
+                                        already shows, reusing Colors (already
+                                        sent by the server whenever
+                                        SkinHasColors is true — see
+                                        handleListAffiliates) via
+                                        ColorsToSwatchesConverter rather than
+                                        duplicating a Swatches property onto
+                                        the AffiliateInfo Model (see that
+                                        converter's own comment). Only reliable
+                                        now that the black-skin fix means a
+                                        creator's genuinely solid-black palette
+                                        no longer reads as "unconfigured" —
+                                        before that, this would have silently
+                                        hidden real black skins right alongside
+                                        actually-empty ones.
+                                    -->
+                                    <ItemsControl ItemsSource="{Binding ., Converter={x:Static converters:AffiliateSwatchesConverter.Instance}}"
+                                                  IsVisible="{Binding SkinHasColors}">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate DataType="vm:SkinSwatch">
+                                                <Border Classes="creatorSwatch" Background="{Binding Brush}" ToolTip.Tip="{Binding Label}" />
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </Button>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+
+        </DockPanel>
+
+        <!-- ── Viewer (Viewing != null) ─────────────────────────────────────── -->
+        <DockPanel IsVisible="{Binding Viewing, Converter={x:Static ObjectConverters.IsNotNull}}">
+            <Button DockPanel.Dock="Top" Content="&#x2190; Back to Content Creators"
+                    Command="{Binding CloseViewerCommand}" Margin="0,0,0,10" />
+            <ContentControl Content="{Binding Viewing}">
+                <ContentControl.DataTemplates>
+                    <DataTemplate DataType="vm:ContentCreatorViewerViewModel">
+                        <views:ContentCreatorViewerView />
+                    </DataTemplate>
+                </ContentControl.DataTemplates>
+            </ContentControl>
+        </DockPanel>
+
+    </Grid>
+
+</UserControl>

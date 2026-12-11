@@ -1,0 +1,141 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:IsleCompanion.App.ViewModels.Panels"
+             xmlns:shared="using:IsleCompanion.App.Views.Shared"
+             x:Class="IsleCompanion.App.Views.Panels.AccountInfoView"
+             x:DataType="vm:AccountInfoViewModel">
+
+    <!--
+        Two columns: the existing narrow card column on the left, and the
+        active dino's full stat breakdown filling the rest of the page on
+        the right — no popup/dialog anymore. This used to be a "Details"
+        button that opened a small centered dialog; it was requested
+        to just be a static, always-visible part of the page instead
+        (scrolled with the page, not popped out), which also happens to fix
+        the same label/value overlap problem the Dead Dinos page had — a
+        dialog has to stay narrow, a full column doesn't.
+    -->
+    <Grid ColumnDefinitions="520,*">
+
+    <StackPanel Grid.Column="0" Spacing="18" HorizontalAlignment="Left" Margin="0,0,24,0">
+
+        <TextBlock Text="Account Info" FontSize="22" FontWeight="Bold" />
+
+        <Border Background="{DynamicResource CardBackgroundBrush}" CornerRadius="8" Padding="18">
+            <StackPanel Spacing="10">
+
+                <TextBlock Text="{Binding StatusText}" FontSize="14" />
+
+                <Separator Margin="0,4" />
+
+                <!--
+                    Credential-matching internals (machine hash / mumble hash /
+                    active hash source) are deliberately NOT shown here — this
+                    panel is player-facing account info, not a credential
+                    debugger. See AccountInfoViewModel's own remarks.
+                -->
+                <Grid ColumnDefinitions="140,*" RowDefinitions="Auto,Auto,Auto,Auto">
+                    <TextBlock Grid.Row="0" Grid.Column="0" Text="SteamID64" Foreground="{DynamicResource MutedTextBrush}" Margin="0,0,0,8" />
+                    <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding SteamId64}" Margin="0,0,0,8" />
+
+                    <TextBlock Grid.Row="1" Grid.Column="0" Text="Admin" Foreground="{DynamicResource MutedTextBrush}" Margin="0,0,0,8" />
+                    <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding IsAdmin}" Margin="0,0,0,8" />
+
+                    <TextBlock Grid.Row="2" Grid.Column="0" Text="Points" Foreground="{DynamicResource MutedTextBrush}" Margin="0,0,0,8" />
+                    <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding Points}" Margin="0,0,0,8" />
+
+                    <TextBlock Grid.Row="3" Grid.Column="0" Text="Playtime" Foreground="{DynamicResource MutedTextBrush}" />
+                    <TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding PlaytimeDisplay}" />
+                </Grid>
+            </StackPanel>
+        </Border>
+
+        <Button Content="Refresh from server" Command="{Binding RefreshFromServerCommand}" />
+
+        <!-- Active Dino — quick one-line summary; the full breakdown is the whole right-hand column. -->
+        <TextBlock Text="Active Dino" FontSize="18" FontWeight="Bold" Margin="0,4,0,0" />
+        <Border Background="{DynamicResource CardBackgroundBrush}" CornerRadius="8" Padding="18">
+            <TextBlock Text="{Binding ActiveDinoSummary}" />
+        </Border>
+
+        <TextBlock Text="Chat Logins" FontSize="18" FontWeight="Bold" Margin="0,4,0,0" />
+
+        <Border Background="{DynamicResource CardBackgroundBrush}" CornerRadius="8" Padding="18">
+            <StackPanel Spacing="14">
+
+                <!--
+                    [New] — single place to see/manage the Twitch and
+                    Google logins Content Creator chat uses, instead of only
+                    discovering login state from a per-viewer prompt. See
+                    OAuthSessionService's own doc comment.
+                -->
+                <Grid ColumnDefinitions="100,*,Auto">
+                    <TextBlock Grid.Column="0" Text="Twitch" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="1" Text="{Binding TwitchLoginStatusText}" Foreground="{DynamicResource MutedTextBrush}" VerticalAlignment="Center" Margin="8,0" />
+                    <Button Grid.Column="2" Content="Log Out" Command="{Binding LogoutTwitchCommand}" IsVisible="{Binding IsTwitchLoggedIn}" />
+                    <Button Grid.Column="2" Content="Log In" Command="{Binding LoginTwitchCommand}" IsVisible="{Binding !IsTwitchLoggedIn}" />
+                </Grid>
+
+                <Separator />
+
+                <Grid ColumnDefinitions="100,*,Auto">
+                    <TextBlock Grid.Column="0" Text="Google" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="1" Text="{Binding GoogleLoginStatusText}" Foreground="{DynamicResource MutedTextBrush}" VerticalAlignment="Center" Margin="8,0" />
+                    <Button Grid.Column="2" Content="Log Out" Command="{Binding LogoutGoogleCommand}" IsVisible="{Binding IsGoogleLoggedIn}" />
+                    <Button Grid.Column="2" Content="Log In" Command="{Binding LoginGoogleCommand}" IsVisible="{Binding !IsGoogleLoggedIn}" />
+                </Grid>
+
+            </StackPanel>
+        </Border>
+
+        <TextBlock Text="Group Voice Channel" FontSize="18" FontWeight="Bold" Margin="0,4,0,0" />
+
+        <Border Background="{DynamicResource CardBackgroundBrush}" CornerRadius="8" Padding="18">
+            <!--
+                Lets the player join/leave their current game group's own
+                Mumble channel without hunting for it manually — see
+                AccountInfoViewModel's own comment on IsInGroupChannel.
+                Always shown regardless of whether the player is currently
+                grouped; the server treats the request as a harmless no-op
+                if they aren't.
+            -->
+            <Grid ColumnDefinitions="*,Auto">
+                <TextBlock Grid.Column="0" VerticalAlignment="Center"
+                           Text="Join your current group's own voice channel."
+                           Foreground="{DynamicResource MutedTextBrush}" />
+                <Button Grid.Column="1" Content="Leave Group Channel"
+                        Command="{Binding LeaveGroupChannelCommand}"
+                        IsVisible="{Binding IsInGroupChannel}"
+                        IsEnabled="{Binding !IsTogglingGroupChannel}" />
+                <Button Grid.Column="1" Content="Join Group Channel"
+                        Command="{Binding JoinGroupChannelCommand}"
+                        IsVisible="{Binding !IsInGroupChannel}"
+                        IsEnabled="{Binding !IsTogglingGroupChannel}" />
+            </Grid>
+        </Border>
+
+    </StackPanel>
+
+    <!-- The "big blank area" — active dino's full stat breakdown, static, page-scrolled. -->
+    <ScrollViewer Grid.Column="1">
+        <StackPanel Spacing="12">
+            <TextBlock Text="Loading your active dino…" Foreground="{DynamicResource MutedTextBrush}"
+                        IsVisible="{Binding IsLoadingActiveDinoDetail}" />
+            <TextBlock Text="No dino currently alive." Foreground="{DynamicResource MutedTextBrush}"
+                        IsVisible="{Binding ShowNoActiveDinoMessage}" />
+            <!-- IsVisible stays on this OUTER Border (still under
+                 AccountInfoViewModel's DataContext) — putting DataContext
+                 AND IsVisible on the same element would make IsVisible
+                 resolve against the NEW DataContext (ActiveDinoDetail,
+                 which has no HasActiveDino property) instead of the outer
+                 view model. DataContext override only happens on the
+                 inner DinoDetailView. -->
+            <Border IsVisible="{Binding HasActiveDino}">
+                <shared:DinoDetailView DataContext="{Binding ActiveDinoDetail}" />
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+
+    </Grid>
+
+</UserControl>

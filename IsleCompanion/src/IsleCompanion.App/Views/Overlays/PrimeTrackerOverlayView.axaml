@@ -1,0 +1,36 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ovm="using:IsleCompanion.App.ViewModels.Overlays"
+             x:Class="IsleCompanion.App.Views.Overlays.PrimeTrackerOverlayView"
+             x:DataType="ovm:PrimeTrackerOverlayViewModel">
+
+    <!-- [Overlays] PRIME TRACKER - a warm gold card: the ten Prime-eligibility conditions as a checklist, growth bar on top.
+         Its own look on purpose (the mini-map is a teal map tile, the mutation tracker a purple panel). Click-through by
+         default; the window around it is transparent. -->
+    <Border VerticalAlignment="Top" Background="#EB17130A" BorderBrush="#FFFFD27D" BorderThickness="1.5" CornerRadius="10" Padding="14">
+        <StackPanel Spacing="7">
+            <Grid ColumnDefinitions="*,Auto">
+                <TextBlock Text="PRIME TRACKER" Foreground="#FFFFD27D" FontWeight="Bold" FontSize="15" />
+                <TextBlock Grid.Column="1" Text="{Binding Species}" Foreground="#FFEDE7D6" FontSize="13" VerticalAlignment="Center" />
+            </Grid>
+
+            <StackPanel Spacing="3" IsVisible="{Binding HasDino}">
+                <ProgressBar Minimum="0" Maximum="1" Value="{Binding GrowthFraction}" Height="7" Foreground="#FFFFD27D" Background="#33FFFFFF" />
+                <TextBlock Text="{Binding GrowthText}" Foreground="#FFA39B87" FontSize="11" />
+            </StackPanel>
+
+            <ItemsControl ItemsSource="{Binding Rows}" IsVisible="{Binding HasDino}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="ovm:PrimeRowViewModel">
+                        <StackPanel Orientation="Horizontal" Spacing="9" Margin="0,2">
+                            <TextBlock Text="{Binding Glyph}" Foreground="{Binding GlyphColor}" Width="16" FontSize="14" />
+                            <TextBlock Text="{Binding Label}" Foreground="{Binding LabelColor}" FontSize="13" />
+                        </StackPanel>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <TextBlock Text="{Binding SummaryText}" Foreground="{Binding SummaryColor}" FontWeight="SemiBold" FontSize="13" Margin="0,4,0,0" TextWrapping="Wrap" />
+        </StackPanel>
+    </Border>
+</UserControl>

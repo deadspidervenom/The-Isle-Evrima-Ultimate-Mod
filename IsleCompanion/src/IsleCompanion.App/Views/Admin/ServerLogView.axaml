@@ -1,0 +1,36 @@
+<views:LogTailViewBase xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:views="using:IsleCompanion.App.Views.Admin"
+             xmlns:vm="using:IsleCompanion.App.ViewModels.Admin"
+             x:Class="IsleCompanion.App.Views.Admin.ServerLogView"
+             x:DataType="vm:ServerLogViewModel">
+
+    <DockPanel>
+
+        <StackPanel DockPanel.Dock="Top" Spacing="14" MaxWidth="640" HorizontalAlignment="Left" Margin="0,0,0,14">
+            <Button Content="← Back" Command="{Binding BackCommand}" HorizontalAlignment="Left" />
+            <TextBlock Text="Server Log" FontSize="22" FontWeight="Bold" />
+            <TextBlock Text="Admin only — live tail of TheIsle.log, relayed from the server."
+                       Foreground="{DynamicResource MutedTextBrush}" />
+
+            <WrapPanel>
+                <Button Content="Clear" Command="{Binding ClearDisplayedLogCommand}" />
+            </WrapPanel>
+        </StackPanel>
+
+        <Border Background="{DynamicResource CardBackgroundBrush}" CornerRadius="8" Padding="10">
+            <ScrollViewer x:Name="LogScrollViewer">
+                <ItemsControl ItemsSource="{Binding LogLines}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <TextBlock Text="{Binding}" FontFamily="Consolas,monospace" FontSize="12"
+                                       TextWrapping="Wrap" Margin="0,1" />
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+        </Border>
+
+    </DockPanel>
+
+</views:LogTailViewBase>

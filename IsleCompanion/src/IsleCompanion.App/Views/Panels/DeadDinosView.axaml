@@ -1,0 +1,137 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:IsleCompanion.App.ViewModels.Panels"
+             xmlns:shared="using:IsleCompanion.App.Views.Shared"
+             xmlns:conv="using:IsleCompanion.App.Converters"
+             x:Class="IsleCompanion.App.Views.Panels.DeadDinosView"
+             x:DataType="vm:DeadDinosViewModel">
+
+    <!--
+        Two full-panel states, swapped by SelectedDetail being null/non-null
+        — NOT a small centered popup dialog anymore. The popup version had
+        the label/value text overlapping badly once a value got long (a
+        dialog has to stay narrow to look like a dialog; a full page
+        doesn't), same fix applied to Account Info's inline detail. Picking
+        a dino now behaves like switching to its own page (the project's own
+        "like selecting a content creator would be" comparison) rather than
+        opening a dialog on top of the list.
+    -->
+    <Grid>
+
+        <!-- STATE 1: the grouped list — visible when nothing is selected. -->
+        <DockPanel MaxWidth="720" HorizontalAlignment="Left"
+                    IsVisible="{Binding SelectedDetail, Converter={x:Static ObjectConverters.IsNull}}">
+
+            <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="0,0,0,12">
+                <TextBlock Grid.Column="0" Text="Dead Dinos" FontSize="22" FontWeight="Bold" />
+                <Button Grid.Column="1" Content="Refresh" Command="{Binding RefreshCommand}" />
+            </Grid>
+
+            <TextBlock DockPanel.Dock="Top" Text="{Binding StatusText}"
+                        Foreground="{DynamicResource MutedTextBrush}" Margin="0,0,0,8"
+                        IsVisible="{Binding StatusText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+            <TextBlock DockPanel.Dock="Top" Text="{Binding FavoritesLabel}"
+                        Foreground="{DynamicResource MutedTextBrush}" FontSize="12" Margin="0,0,0,12" />
+
+            <!-- Person's explicit request: a scrollbar for large amounts of dinos. -->
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <ItemsControl ItemsSource="{Binding Groups}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:DeadDinoGroupViewModel">
+                            <StackPanel Spacing="4" Margin="0,0,0,10">
+
+                                <!-- Group header — expand/collapse, defaults collapsed for
+                                     species groups (see DeadDinosViewModel.BuildGroups),
+                                     expanded for Favorites. -->
+                                <Button Command="{Binding ToggleExpandedCommand}" HorizontalContentAlignment="Left"
+                                        Background="Transparent" BorderThickness="0" Padding="4">
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <TextBlock Text="{Binding IsExpanded, Converter={x:Static conv:BoolToExpandArrowConverter.Instance}}" />
+                                        <TextBlock Text="{Binding Species}" FontSize="16" FontWeight="Bold" />
+                                        <TextBlock Text="{Binding Rows.Count, StringFormat='({0})'}"
+                                                    Foreground="{DynamicResource MutedTextBrush}" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </Button>
+
+                                <ItemsControl ItemsSource="{Binding Rows}" IsVisible="{Binding IsExpanded}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:DeadDinoRowViewModel">
+                                            <Border Background="{DynamicResource CardBackgroundBrush}" CornerRadius="8"
+                                                    Padding="14" Margin="0,0,0,6">
+                                                <Grid ColumnDefinitions="*,Auto,Auto">
+
+                                                    <!-- Name display / inline rename — clicking the name
+                                                         (when not editing) switches to the full detail page. -->
+                                                    <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
+                                                        <Button Command="{Binding OpenDetailCommand}"
+                                                                Background="Transparent" BorderThickness="0" Padding="0"
+                                                                HorizontalContentAlignment="Left"
+                                                                IsVisible="{Binding !IsEditingName}"
+                                                                ToolTip.Tip="Click for details">
+                                                            <TextBlock Text="{Binding DisplayName}" FontWeight="SemiBold" />
+                                                        </Button>
+                                                        <TextBox Text="{Binding EditNameText}" Watermark="Custom name"
+                                                                  IsVisible="{Binding IsEditingName}" MinWidth="180" />
+                                                        <TextBlock Text="{Binding DiedAtLocal, StringFormat='Died {0:g}'}"
+                                                                    FontSize="11" Foreground="{DynamicResource MutedTextBrush}" />
+                                                        <!-- Hidden entirely rather than showing
+                                                             "Unknown cause" for pre-feature deaths — see
+                                                             DeadDinoRowViewModel.HasHowDied. -->
+                                                        <TextBlock Text="{Binding HowDied}" FontSize="11"
+                                                                    TextWrapping="Wrap"
+                                                                    Foreground="{DynamicResource MutedTextBrush}"
+                                                                    IsVisible="{Binding HasHowDied}" />
+                                                    </StackPanel>
+
+                                                    <!-- Rename controls -->
+                                                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4"
+                                                                VerticalAlignment="Center" IsVisible="{Binding !IsEditingName}">
+                                                        <Button Content="Rename" Command="{Binding BeginEditNameCommand}"
+                                                                IsEnabled="{Binding !IsBusy}" />
+                                                    </StackPanel>
+                                                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4"
+                                                                VerticalAlignment="Center" IsVisible="{Binding IsEditingName}">
+                                                        <Button Content="Save" Command="{Binding ConfirmEditNameCommand}"
+                                                                IsEnabled="{Binding !IsBusy}" />
+                                                        <Button Content="Cancel" Command="{Binding CancelEditNameCommand}"
+                                                                IsEnabled="{Binding !IsBusy}" />
+                                                    </StackPanel>
+
+                                                    <!-- Favorite toggle -->
+                                                    <StackPanel Grid.Column="2" Orientation="Horizontal" Margin="8,0,0,0">
+                                                        <Button Content="★ Favorited" Command="{Binding ToggleFavoriteCommand}"
+                                                                IsEnabled="{Binding !IsBusy}" IsVisible="{Binding Favorited}"
+                                                                ToolTip.Tip="Protected from auto-wipe — click to unfavorite" />
+                                                        <Button Content="☆ Favorite" Command="{Binding ToggleFavoriteCommand}"
+                                                                IsEnabled="{Binding !IsBusy}" IsVisible="{Binding !Favorited}"
+                                                                ToolTip.Tip="Protect this dino from auto-wipe" />
+                                                    </StackPanel>
+                                                </Grid>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+        </DockPanel>
+
+        <!-- STATE 2: full-page read-only detail — visible once a dino is selected.
+             Own ScrollViewer (DinoDetailView no longer provides one itself),
+             uses the FULL panel width rather than a narrow popup, which is
+             what actually fixes the label/value overlap — long values get
+             real room to wrap instead of being squeezed into ~480px. -->
+        <DockPanel IsVisible="{Binding SelectedDetail, Converter={x:Static ObjectConverters.IsNotNull}}">
+            <Button DockPanel.Dock="Top" Content="← Back to Dead Dinos" Command="{Binding CloseDetailCommand}"
+                    Margin="0,0,0,16" />
+            <ScrollViewer>
+                <shared:DinoDetailView DataContext="{Binding SelectedDetail}" MaxWidth="900" HorizontalAlignment="Left" />
+            </ScrollViewer>
+        </DockPanel>
+
+    </Grid>
+
+</UserControl>

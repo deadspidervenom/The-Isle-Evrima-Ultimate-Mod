@@ -1,0 +1,35 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:IsleCompanion.App.ViewModels.Panels"
+             x:Class="IsleCompanion.App.Views.Panels.ContentCreatorViewerView"
+             x:DataType="vm:ContentCreatorViewerViewModel">
+
+    <Grid RowDefinitions="Auto,Auto,*">
+
+        <!-- ── Header: creator name + platform (Back button lives in the parent, ContentCreatorsView) ── -->
+        <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="0,0,0,10">
+            <TextBlock Grid.Column="0" Text="{Binding Creator.Name}" FontSize="18" FontWeight="Bold" VerticalAlignment="Center" />
+            <TextBlock Grid.Column="1" Text="{Binding Creator.Platform}" Foreground="{DynamicResource MutedTextBrush}" VerticalAlignment="Center" />
+        </Grid>
+
+        <!-- ── OAuth login outcome ─────────────────────────────────────────
+             Shown here rather than in LoginPromptWindow itself, because
+             that window closes the instant "Yes" is clicked (ShowLoginPrompt
+             flips false immediately, before the OAuth call this kicks off
+             actually resolves) — see AcceptLoginAsync. -->
+        <TextBlock Grid.Row="1" Text="{Binding LoginStatusText}" IsVisible="{Binding HasLoginStatus}"
+                   Foreground="{DynamicResource MutedTextBrush}" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,10" />
+
+        <!-- ── Player ───────────────────────────────────────────────────────
+             's login prompt is NOT here — a same-window overlay
+             would be hidden behind this NativeWebView's own native content
+             regardless of XAML z-order (see LoginPromptWindow's own doc
+             comment for why). It's a real separate Window instead, shown
+             by this view's code-behind. ── -->
+        <NativeWebView Grid.Row="2" Source="{Binding PlaybackSource}"
+                       NavigationCompleted="WebView_NavigationCompleted"
+                       WebMessageReceived="WebView_WebMessageReceived" />
+
+    </Grid>
+
+</UserControl>

@@ -1,0 +1,63 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:IsleCompanion.App.ViewModels.Shared"
+             x:Class="IsleCompanion.App.Views.Shared.DinoDetailView"
+             x:DataType="vm:DinoDetailViewModel">
+
+    <!--
+        Content only, no ScrollViewer/width caps of its own — DeadDinosView
+        (full-page detail mode) and AccountInfoView (inline in the page's
+        own blank area) each give this however much real width they have
+        and provide their own scrolling.
+
+        Groups (Vitals, Prime Eligibility, etc.) lay out LEFT TO RIGHT and
+        WRAP onto new lines (an ItemsControl with a WrapPanel ItemsPanel)
+        instead of one long vertical stack — each group is its own
+        fixed-width "card," with ITS OWN rows still stacked top-to-bottom
+        inside it (unchanged). Group order (Vitals/mutations/prime first,
+        the rest after) comes from DinoDetailViewModel.FromSnapshot, not
+        this view — this view just lays out whatever order it's given.
+    -->
+    <StackPanel Spacing="16">
+        <TextBlock Text="{Binding Title}" FontSize="20" FontWeight="Bold" />
+
+        <ItemsControl ItemsSource="{Binding Groups}">
+            <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <WrapPanel Orientation="Horizontal" />
+                </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:DinoDetailGroupViewModel">
+                    <Border Background="{DynamicResource CardBackgroundBrush}" CornerRadius="8" Padding="14"
+                            Width="280" Margin="0,0,12,12" VerticalAlignment="Top">
+                        <StackPanel Spacing="6">
+                            <TextBlock Text="{Binding Title}" FontSize="15" FontWeight="SemiBold"
+                                        Foreground="{DynamicResource AccentBrush}" />
+                            <ItemsControl ItemsSource="{Binding Rows}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:DinoDetailRowViewModel">
+                                        <StackPanel Margin="0,3" Spacing="1">
+                                            <TextBlock Text="{Binding Label}" FontSize="11"
+                                                        Foreground="{DynamicResource MutedTextBrush}" />
+                                            <!-- Two overlapping controls, one visible at a time (same
+                                                 pattern already used elsewhere in this app for
+                                                 Favorited/Not-Favorited etc.) — SelectableTextBlock
+                                                 only for fields worth copying (currently just Skin
+                                                 Code, see DinoDetailRowViewModel.IsSelectable). -->
+                                            <TextBlock Text="{Binding Value}" FontWeight="Medium"
+                                                        TextWrapping="Wrap" IsVisible="{Binding !IsSelectable}" />
+                                            <SelectableTextBlock Text="{Binding Value}" FontWeight="Medium"
+                                                        TextWrapping="Wrap" IsVisible="{Binding IsSelectable}" />
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+    </StackPanel>
+
+</UserControl>

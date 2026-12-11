@@ -1,0 +1,13 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="IsleCompanion.App.Views.Panels.SkinVideoWindow"
+        Title="Skin video"
+        Width="960" Height="560" MinWidth="480" MinHeight="300"
+        ShowInTaskbar="False"
+        WindowStartupLocation="CenterOwner">
+
+    <!-- A real separate Window, not an overlay: NativeWebView is backed by a native
+         HWND that covers any same-window Avalonia content regardless of XAML z-order (see LoginPromptWindow's own
+         comment). The page it loads is served by SkinVideoServer and built only from a validated YouTube video id. -->
+    <NativeWebView x:Name="Player" />
+</Window>

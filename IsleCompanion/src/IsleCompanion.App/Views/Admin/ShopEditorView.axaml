@@ -1,0 +1,192 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:IsleCompanion.App.ViewModels.Admin"
+             xmlns:panels="using:IsleCompanion.App.ViewModels.Panels"
+             xmlns:views="using:IsleCompanion.App.Views.Panels"
+             x:Class="IsleCompanion.App.Views.Admin.ShopEditorView"
+             x:DataType="vm:ShopEditorViewModel">
+
+    <!-- . Deliberately one page rather than the
+         roster/editor swap AdminContentCreatorsView uses: a preset is four
+         fields and a palette, so hiding the list while editing would cost
+         the comparison against existing presets that is the main thing an
+         admin wants while pricing a new one. -->
+    <ScrollViewer>
+        <StackPanel Spacing="14" Margin="0,0,0,20">
+
+            <TextBlock Text="Shop Editor" FontSize="22" FontWeight="Bold" />
+            <TextBlock Text="Create, edit and remove Point Shop skin presets. Writes the same data\skins\Presets\ .ini files the server already reads — no file-system access needed."
+                       Foreground="{DynamicResource MutedTextBrush}" TextWrapping="Wrap" />
+
+            <TextBlock Text="{Binding StatusText}" Foreground="{DynamicResource MutedTextBrush}"
+                       TextWrapping="Wrap" />
+
+            <StackPanel Orientation="Horizontal" Spacing="8">
+                <Button Content="Refresh" Command="{Binding RefreshCommand}" IsEnabled="{Binding !IsBusy}" />
+                <Button Content="New preset" Command="{Binding NewPresetCommand}" IsEnabled="{Binding !IsBusy}" />
+                <!--
+                    Toggle: off by default — content-creator
+                    presets (skins\Content_Creators\) aren't shop items and
+                    clutter this list; flip on only to fix one directly.
+                    See ShowContentCreatorSkins's own comment.
+                -->
+                <CheckBox Content="Show content creator skins" IsChecked="{Binding ShowContentCreatorSkins}"
+                          VerticalAlignment="Center" Margin="8,0,0,0" />
+            </StackPanel>
+
+            <!-- ── Existing presets ──────────────────────────────────────── -->
+            <Border Background="{DynamicResource CardBackgroundBrush}" CornerRadius="8" Padding="16">
+                <StackPanel Spacing="10">
+                    <TextBlock Text="Presets" FontWeight="Bold" />
+                    <ItemsControl ItemsSource="{Binding Presets}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate DataType="vm:ShopPresetRowViewModel">
+                                <Border Background="{DynamicResource ControlBackgroundBrush}" CornerRadius="6"
+                                        Padding="12" Margin="0,0,0,8">
+                                    <Grid ColumnDefinitions="*,Auto,Auto,Auto">
+                                        <StackPanel Grid.Column="0" Spacing="4">
+                                            <TextBlock Text="{Binding Name}" FontWeight="Bold" />
+                                            <TextBlock Text="{Binding FileName}" FontSize="11"
+                                                       Foreground="{DynamicResource MutedTextBrush}" />
+                                            <!-- Its swatches below animate too.-->
+                                            <TextBlock Text="Animated" FontSize="11" FontWeight="SemiBold" Foreground="#6FA8FF"
+                                                       IsVisible="{Binding IsAnimated}" />
+                                            <!-- Swatches, not a colour list: the point of a
+                                                 preset row is recognising it at a glance. -->
+                                            <ItemsControl ItemsSource="{Binding Swatches}" Margin="0,4,0,0">
+                                                <ItemsControl.ItemsPanel>
+                                                    <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                                                </ItemsControl.ItemsPanel>
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate DataType="panels:SkinSwatch">
+                                                        <Border Width="18" Height="18" CornerRadius="3" Margin="0,0,4,0"
+                                                                Background="{Binding Brush}"
+                                                                ToolTip.Tip="{Binding Label}" />
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </StackPanel>
+
+                                        <TextBlock Grid.Column="1" Text="{Binding PriceLabel}"
+                                                   VerticalAlignment="Center" Margin="12,0" />
+                                        <Button Grid.Column="2" Content="Edit" Command="{Binding EditCommand}"
+                                                Margin="4,0" VerticalAlignment="Center" />
+                                        <Button Grid.Column="3" Content="Retire" Command="{Binding DeleteCommand}"
+                                                VerticalAlignment="Center"
+                                                ToolTip.Tip="Moves it to skin_presets\legacy\ — off the shop, still owned by anyone who bought it." />
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </Border>
+
+            <!-- ── Retired ───────────────────────────────────────────────── -->
+            <!-- Only what this admin owns shows up here: the server sends a
+                 retired preset to a caller who owns it and to nobody else.
+                 That is deliberate — the list exists so a retirement can be
+                 undone, not so retired presets stay browsable. -->
+            <Border Background="{DynamicResource CardBackgroundBrush}" CornerRadius="8" Padding="16"
+                    IsVisible="{Binding HasRetired}">
+                <StackPanel Spacing="10">
+                    <TextBlock Text="Retired" FontWeight="Bold" />
+                    <TextBlock Text="In skin_presets_legacy\ — off the shop, still owned by anyone who bought one, and still protected from being copied."
+                               TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource MutedTextBrush}" />
+                    <ItemsControl ItemsSource="{Binding RetiredPresets}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate DataType="vm:ShopPresetRowViewModel">
+                                <Border Background="{DynamicResource ControlBackgroundBrush}" CornerRadius="6"
+                                        Padding="12" Margin="0,0,0,8" Opacity="0.75">
+                                    <Grid ColumnDefinitions="*,Auto">
+                                        <StackPanel Grid.Column="0" Spacing="4">
+                                            <TextBlock Text="{Binding Name}" FontWeight="Bold" />
+                                            <TextBlock Text="{Binding FileName}" FontSize="11"
+                                                       Foreground="{DynamicResource MutedTextBrush}" />
+                                            <ItemsControl ItemsSource="{Binding Swatches}" Margin="0,4,0,0">
+                                                <ItemsControl.ItemsPanel>
+                                                    <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                                                </ItemsControl.ItemsPanel>
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate DataType="panels:SkinSwatch">
+                                                        <Border Width="18" Height="18" CornerRadius="3" Margin="0,0,4,0"
+                                                                Background="{Binding Brush}"
+                                                                ToolTip.Tip="{Binding Label}" />
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </StackPanel>
+                                        <Button Grid.Column="1" Content="Restore" Command="{Binding RestoreCommand}"
+                                                VerticalAlignment="Center"
+                                                ToolTip.Tip="Move it back into skin_presets\ so it can be bought again" />
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </Border>
+
+            <!-- ── Form ──────────────────────────────────────────────────── -->
+            <Border Background="{DynamicResource CardBackgroundBrush}" CornerRadius="8" Padding="16">
+                <StackPanel Spacing="10">
+                    <TextBlock Text="{Binding FormTitle}" FontWeight="Bold" />
+
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="File name" FontSize="12" Foreground="{DynamicResource MutedTextBrush}" />
+                        <!-- Locked while editing: fileName is how the server
+                             finds the record to overwrite, so changing it
+                             would create a second preset rather than rename
+                             the first. Renaming isn't supported. -->
+                        <TextBox Text="{Binding FormFileName}" Watermark="albino_rex.ini"
+                                 IsEnabled="{Binding IsFileNameEditable}" />
+                    </StackPanel>
+
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="Display name" FontSize="12" Foreground="{DynamicResource MutedTextBrush}" />
+                        <TextBox Text="{Binding FormName}" Watermark="Albino Rex" />
+                    </StackPanel>
+
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="Price (points)" FontSize="12" Foreground="{DynamicResource MutedTextBrush}" />
+                        <NumericUpDown Value="{Binding FormPrice}" Minimum="0" Increment="10"
+                                       FormatString="0" HorizontalAlignment="Left" Width="160" />
+                    </StackPanel>
+
+                    <!-- Upload an image to this ETUM server (primary) or paste a link (Imgur etc., optional). Players see it on the shop tile in addition to the swatches.-->
+                    <views:ScreenshotPickerView DataContext="{Binding Screenshot}" />
+
+                    <!-- Same shared editor the Skins page and the Content
+                         Creators admin page use (EditorFields /
+                         SkinColorFieldViewModel). Three panels editing ten
+                         colours is the case for one widget, not a third. -->
+                    <TextBlock Text="Skin Colors" FontWeight="Bold" Margin="0,6,0,0" />
+                    <ItemsControl ItemsSource="{Binding EditorFields}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate DataType="panels:SkinColorFieldViewModel">
+                                <StackPanel Margin="0,0,14,10" Spacing="4" Width="110">
+                                    <TextBlock Text="{Binding Label}" FontSize="12"
+                                               Foreground="{DynamicResource MutedTextBrush}" />
+                                    <ColorPicker Color="{Binding Color}" IsAlphaEnabled="False" IsEnabled="{Binding !IsAnimated}"
+                                                 HorizontalAlignment="Left" />
+                                    <TextBlock Text="= first animation colour" FontSize="10" Foreground="{DynamicResource MutedTextBrush}" IsVisible="{Binding IsAnimated}" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                    <!-- The per-field animation editor is a shared control (also used by the
+                         Skins page's custom-skin editor): see Views/Panels/SkinAnimationEditorView.axaml. -->
+                    <views:SkinAnimationEditorView DataContext="{Binding Animation}" Margin="0,14,0,0" />
+
+                    <Button Content="Save preset" Command="{Binding SaveCommand}"
+                            IsEnabled="{Binding !IsBusy}" HorizontalAlignment="Left" />
+                </StackPanel>
+            </Border>
+
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

@@ -1,0 +1,202 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:IsleCompanion.App.ViewModels.Admin"
+             xmlns:panels="using:IsleCompanion.App.ViewModels.Panels"
+             xmlns:models="using:IsleCompanion.App.Models"
+             xmlns:views="using:IsleCompanion.App.Views.Panels"
+             x:Class="IsleCompanion.App.Views.Admin.AdminContentCreatorsView"
+             x:DataType="vm:AdminContentCreatorsViewModel">
+
+    <Grid>
+
+        <!-- ── Roster view (IsEditorOpen == false) ─────────────────────────── -->
+        <DockPanel IsVisible="{Binding !IsEditorOpen}">
+
+            <StackPanel DockPanel.Dock="Top" Spacing="12" Margin="0,0,0,14">
+                <TextBlock Text="Content Creators (Admin)" FontSize="22" FontWeight="Bold" />
+                <TextBlock Text="Create, edit, or remove affiliate\ template files directly — no server file-system access needed."
+                           Foreground="{DynamicResource MutedTextBrush}" TextWrapping="Wrap" />
+
+                <TextBlock Text="{Binding ErrorText}" Foreground="#E05656" IsVisible="{Binding HasError}" />
+
+                <!-- Delete confirm. One bar rather than per-row controls: the
+                     second click is a CHOICE, not an "are you sure" — deleting
+                     a creator can either keep their skin colours as a legacy
+                     preset or not, which is worth stating in words rather than
+                     encoding in which small button you hit.
+
+                     "Delete, keep skin" only shows when there IS a palette to
+                     keep; Colors is null for creators who never had one. -->
+                <Border IsVisible="{Binding HasPendingDelete}"
+                        Background="{DynamicResource CardBackgroundBrush}"
+                        BorderBrush="#E05656" BorderThickness="1"
+                        CornerRadius="8" Padding="14">
+                    <StackPanel Spacing="10">
+                        <TextBlock Text="{Binding PendingDeletePrompt}" FontWeight="Bold" />
+                        <TextBlock Text="Their skin colours can be kept as a legacy preset — off the shop, but still resolvable and still protected from being copied."
+                                   TextWrapping="Wrap" FontSize="12"
+                                   Foreground="{DynamicResource MutedTextBrush}"
+                                   IsVisible="{Binding PendingDeleteHasSkin}" />
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <Button Content="Delete, keep skin"
+                                    Command="{Binding DeleteKeepingSkinCommand}"
+                                    CommandParameter="{Binding PendingDelete}"
+                                    IsVisible="{Binding PendingDeleteHasSkin}" />
+                            <Button Content="Delete everything"
+                                    Command="{Binding DeleteCommand}"
+                                    CommandParameter="{Binding PendingDelete}" />
+                            <Button Content="Cancel" Command="{Binding CancelDeleteCommand}" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <WrapPanel>
+                    <Button Content="Refresh" Command="{Binding RefreshCommand}" IsEnabled="{Binding !IsLoading}" Margin="0,0,10,0" />
+                    <Button Content="+ New Creator" Command="{Binding NewCreatorCommand}" />
+                </WrapPanel>
+            </StackPanel>
+
+            <ScrollViewer>
+                <ItemsControl ItemsSource="{Binding Affiliates}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="models:AdminAffiliateInfo">
+                            <Border Background="{DynamicResource CardBackgroundBrush}" CornerRadius="8" Padding="14" Margin="0,0,0,10">
+                                <Grid ColumnDefinitions="*,Auto,Auto">
+                                    <StackPanel Grid.Column="0" Spacing="2">
+                                        <TextBlock Text="{Binding Name}" FontWeight="Bold" />
+                                        <TextBlock Foreground="{DynamicResource MutedTextBrush}" FontSize="12">
+                                            <Run Text="{Binding Platform}" /><Run Text=" · " /><Run Text="{Binding ContentType}" /><Run Text=" · " /><Run Text="{Binding Status}" />
+                                        </TextBlock>
+                                        <TextBlock Text="{Binding Link}" Foreground="{DynamicResource MutedTextBrush}" FontSize="12" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock FontSize="12" Foreground="{DynamicResource MutedTextBrush}">
+                                            <Run Text="SteamID: " /><Run Text="{Binding SteamId}" /><Run Text="   Pts/hr: " /><Run Text="{Binding PointsPerHour}" /><Run Text=" ×" /><Run Text="{Binding PointsMultiplier}" /><Run Text="   Skin unlock: " /><Run Text="{Binding SkinUnlockWatchHours}" /><Run Text="h" />
+                                        </TextBlock>
+                                    </StackPanel>
+
+                                    <Button Grid.Column="1" Content="Edit"
+                                            Command="{Binding $parent[ItemsControl].((vm:AdminContentCreatorsViewModel)DataContext).EditCreatorCommand}"
+                                            CommandParameter="{Binding}"
+                                            VerticalAlignment="Center" Margin="10,0,0,0" />
+                                    <Button Grid.Column="2" Content="Delete"
+                                            Command="{Binding $parent[ItemsControl].((vm:AdminContentCreatorsViewModel)DataContext).AskDeleteCommand}"
+                                            CommandParameter="{Binding}"
+                                            VerticalAlignment="Center" Margin="10,0,0,0" />
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+        </DockPanel>
+
+        <!-- ── Create/Edit form (IsEditorOpen == true) ─────────────────────── -->
+        <ScrollViewer IsVisible="{Binding IsEditorOpen}">
+            <StackPanel Spacing="14" MaxWidth="480" HorizontalAlignment="Left">
+
+                <TextBlock Text="Edit Creator" FontSize="20" FontWeight="Bold" />
+
+                <TextBlock Text="{Binding FormErrorText}" Foreground="#E05656" IsVisible="{Binding HasFormError}" />
+
+                <StackPanel Spacing="4">
+                    <TextBlock Text="File name" Foreground="{DynamicResource MutedTextBrush}" FontSize="12" />
+                    <TextBox Text="{Binding FormFileName}" IsEnabled="{Binding IsFileNameEditable}"
+                              Watermark="e.g. exampleuser (.ini appended automatically)" />
+                </StackPanel>
+
+                <StackPanel Spacing="4">
+                    <TextBlock Text="Display name" Foreground="{DynamicResource MutedTextBrush}" FontSize="12" />
+                    <TextBox Text="{Binding FormName}" />
+                </StackPanel>
+
+                <StackPanel Spacing="4">
+                    <TextBlock Text="Link" Foreground="{DynamicResource MutedTextBrush}" FontSize="12" />
+                    <TextBox Text="{Binding FormLink}" Watermark="https://twitch.tv/exampleuser" />
+                </StackPanel>
+
+                <Grid ColumnDefinitions="*,*" >
+                    <StackPanel Grid.Column="0" Spacing="4" Margin="0,0,10,0">
+                        <TextBlock Text="Platform" Foreground="{DynamicResource MutedTextBrush}" FontSize="12" />
+                        <ComboBox ItemsSource="{Binding PlatformOptions}" SelectedItem="{Binding FormPlatform}" HorizontalAlignment="Stretch" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Spacing="4">
+                        <TextBlock Text="Content type" Foreground="{DynamicResource MutedTextBrush}" FontSize="12" />
+                        <ComboBox ItemsSource="{Binding ContentTypeOptions}" SelectedItem="{Binding FormContentType}" HorizontalAlignment="Stretch" />
+                    </StackPanel>
+                </Grid>
+
+                <StackPanel Spacing="4">
+                    <TextBlock Text="Skin (Point Shop quick-access item, optional)" Foreground="{DynamicResource MutedTextBrush}" FontSize="12" />
+                    <TextBox Text="{Binding FormSkin}" />
+                </StackPanel>
+
+                <!-- reuses the same shared editor SkinsView already uses (EditorFields/SkinColorFieldViewModel), just scoped to this creator's form instead of the player-facing custom-skin slots. Only meaningful once Skin above names something, but left visible regardless (same "not gated on FormSkin having text" simplicity as the rest of this form not conditionally hiding fields on each other).-->
+                <Border Background="{DynamicResource CardBackgroundBrush}" CornerRadius="8" Padding="16">
+                    <StackPanel Spacing="10">
+                        <TextBlock Text="Skin Colors" FontWeight="Bold" />
+                        <TextBlock Text="The 10 colors shown on the Content Creator Skins page when a player previews this creator's skin."
+                                    TextWrapping="Wrap" Foreground="{DynamicResource MutedTextBrush}" FontSize="12" />
+                        <ItemsControl ItemsSource="{Binding EditorFields}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate DataType="panels:SkinColorFieldViewModel">
+                                    <StackPanel Margin="0,0,14,10" Spacing="4" Width="110">
+                                        <TextBlock Text="{Binding Label}" FontSize="12" Foreground="{DynamicResource MutedTextBrush}" />
+                                        <ColorPicker Color="{Binding Color}" IsAlphaEnabled="False" IsEnabled="{Binding !IsAnimated}" HorizontalAlignment="Left" />
+                                        <TextBlock Text="= first animation colour" FontSize="10" Foreground="{DynamicResource MutedTextBrush}" IsVisible="{Binding IsAnimated}" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+
+                <!-- Picture of this creator's skin, shown on the Content Creator Skins page and carried into the minted skin preset.-->
+                <Border Background="{DynamicResource CardBackgroundBrush}" CornerRadius="8" Padding="16">
+                    <views:ScreenshotPickerView DataContext="{Binding Screenshot}" />
+                </Border>
+
+                <!-- A creator's skin can be animated. Admin-authored, so not held to the player colour
+                     limit - this is how a creator gets a truly unique skin. The colours above are the still look. -->
+                <Border Background="{DynamicResource CardBackgroundBrush}" CornerRadius="8" Padding="16">
+                    <views:SkinAnimationEditorView DataContext="{Binding Animation}" />
+                </Border>
+
+                <StackPanel Spacing="4">
+                    <TextBlock Text="SteamID64 (optional — confirms creator is logged in)" Foreground="{DynamicResource MutedTextBrush}" FontSize="12" />
+                    <TextBox Text="{Binding FormSteamId}" />
+                </StackPanel>
+
+                <StackPanel Spacing="4">
+                    <TextBlock Text="Status / economy tier" Foreground="{DynamicResource MutedTextBrush}" FontSize="12" />
+                    <ComboBox ItemsSource="{Binding StatusOptions}" SelectedItem="{Binding FormStatus}" HorizontalAlignment="Stretch" />
+                </StackPanel>
+
+                <Grid ColumnDefinitions="*,*">
+                    <StackPanel Grid.Column="0" Spacing="4" Margin="0,0,10,0">
+                        <TextBlock Text="Points per hour" Foreground="{DynamicResource MutedTextBrush}" FontSize="12" />
+                        <NumericUpDown Value="{Binding FormPointsPerHour}" Minimum="0" FormatString="0.##" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Spacing="4">
+                        <TextBlock Text="Points multiplier" Foreground="{DynamicResource MutedTextBrush}" FontSize="12" />
+                        <NumericUpDown Value="{Binding FormPointsMultiplier}" Minimum="0" FormatString="0.##" />
+                    </StackPanel>
+                </Grid>
+
+                <StackPanel Spacing="4">
+                    <TextBlock Text="Skin unlock — hours of THIS creator's watch time (0 = disabled)" Foreground="{DynamicResource MutedTextBrush}" FontSize="12" />
+                    <NumericUpDown Value="{Binding FormSkinUnlockWatchHours}" Minimum="0" FormatString="0.##" />
+                </StackPanel>
+
+                <WrapPanel Margin="0,10,0,0">
+                    <Button Content="Save" Command="{Binding SaveCommand}" IsEnabled="{Binding !IsSaving}" Margin="0,0,10,0" />
+                    <Button Content="Cancel" Command="{Binding CloseEditorCommand}" IsEnabled="{Binding !IsSaving}" />
+                </WrapPanel>
+
+            </StackPanel>
+        </ScrollViewer>
+
+    </Grid>
+
+</UserControl>

@@ -1,0 +1,40 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:IsleCompanion.App.ViewModels.Panels"
+        x:Class="IsleCompanion.App.Views.Panels.LoginPromptWindow"
+        x:DataType="vm:ContentCreatorViewerViewModel"
+        Title="Log in?"
+        Width="360" SizeToContent="Height"
+        CanResize="False"
+        ShowInTaskbar="False"
+        SystemDecorations="Full"
+        WindowStartupLocation="CenterOwner">
+
+    <!--
+        [AI] This MUST be a real separate Window, not an overlay drawn on
+        top of the viewer's own content. NativeWebView is backed by a real
+        native HWND (Avalonia.Win32.Win32NativeControlHost) — any regular
+        Avalonia-rendered element (a Border, a Grid layer, anything) drawn
+        "on top" of it in the SAME window gets visually covered by that
+        native content regardless of XAML z-order, because HWND
+        compositing doesn't respect the Avalonia visual tree at all. A
+        genuine separate top-level window, owned by the main window, DOES
+        z-order correctly above another window's embedded native content —
+        that's real OS-level window-manager behavior, not something
+        Avalonia's own layout system controls. This is what a prior
+        revision's in-place overlay Border got wrong: it wasn't broken
+        logic, it was just never visible once the webview finished loading.
+    -->
+    <Border Background="{DynamicResource CardBackgroundBrush}" Padding="16">
+        <StackPanel Spacing="10">
+            <TextBlock Text="Would you like to sign in?" TextWrapping="Wrap" />
+            <TextBlock Text="Opens the platform's own sign-in page in your default browser — your credentials are only ever entered there, never inside this app. The embedded player here keeps playing either way."
+                       Foreground="{DynamicResource MutedTextBrush}" FontSize="12" TextWrapping="Wrap" />
+            <StackPanel Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right">
+                <Button Content="No" Command="{Binding DeclineLoginCommand}" />
+                <Button Content="Yes" Classes="accent" Command="{Binding AcceptLoginCommand}" />
+            </StackPanel>
+        </StackPanel>
+    </Border>
+
+</Window>

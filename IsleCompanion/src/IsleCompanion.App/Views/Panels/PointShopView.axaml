@@ -1,0 +1,87 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:IsleCompanion.App.ViewModels.Panels"
+             x:Class="IsleCompanion.App.Views.Panels.PointShopView"
+             x:DataType="vm:PointShopViewModel">
+
+    <!--
+        Scope is deliberately narrow — see PointShopViewModel's
+        own doc comment: only "Extra Dino Storage Slot" is a real,
+        buyable item right now. Skins / Content Creator Skins are real,
+        navigable pages (SkinsView / ContentCreatorSkinsView) reached via
+        the two cards below, not inline shop items — neither has anything
+        to purchase inline here.
+    -->
+    <DockPanel MaxWidth="720" HorizontalAlignment="Left">
+
+        <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="0,0,0,4">
+            <TextBlock Grid.Column="0" Text="Point Shop" FontSize="22" FontWeight="Bold" />
+            <Button Grid.Column="1" Content="Refresh" Command="{Binding RefreshCommand}" />
+        </Grid>
+
+        <TextBlock DockPanel.Dock="Top" Text="{Binding Points, StringFormat='Your balance: {0} points'}"
+                    Foreground="{DynamicResource MutedTextBrush}" FontSize="13" Margin="0,0,0,4" />
+
+        <TextBlock DockPanel.Dock="Top" Text="{Binding StatusText}"
+                    Foreground="{DynamicResource MutedTextBrush}" Margin="0,0,0,12"
+                    IsVisible="{Binding StatusText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <StackPanel Spacing="10">
+
+                <!-- Real, buyable item -->
+                <Border Background="{DynamicResource CardBackgroundBrush}" CornerRadius="8" Padding="16">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <StackPanel Grid.Column="0" Spacing="4">
+                            <TextBlock Text="Extra Dino Storage Slot" FontWeight="SemiBold" />
+                            <TextBlock Text="Adds one more slot to your Dino Storage."
+                                        TextWrapping="Wrap" Foreground="{DynamicResource MutedTextBrush}" FontSize="12" />
+                            <TextBlock Text="{Binding TotalStorageSlots, StringFormat='Current total slots: {0}'}"
+                                        Foreground="{DynamicResource MutedTextBrush}" FontSize="12" />
+                        </StackPanel>
+                        <Button Grid.Column="1" VerticalAlignment="Center"
+                                Content="{Binding StorageSlotButtonLabel}"
+                                Command="{Binding BuyStorageSlotCommand}"
+                                IsEnabled="{Binding !IsBuyingStorageSlot}"
+                                IsVisible="{Binding !StorageSlotsMaxed}" />
+                        <Button Grid.Column="1" VerticalAlignment="Center"
+                                Content="Max Slots Owned" IsEnabled="False"
+                                IsVisible="{Binding StorageSlotsMaxed}" />
+                    </Grid>
+                </Border>
+
+                <!-- Navigates to the real Skins page (SkinsViewModel/SkinsView) — see PointShopViewModel's OpenSkinsRequested. That page is honest about being empty until a real skin economy exists server-side; this card just gets you there. -->
+                <Button Background="Transparent" Padding="0" HorizontalContentAlignment="Stretch"
+                        Command="{Binding OpenSkinsCommand}">
+                    <Border Background="{DynamicResource CardBackgroundBrush}" CornerRadius="8" Padding="16">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <StackPanel Grid.Column="0" Spacing="4">
+                                <TextBlock Text="Skins" FontWeight="SemiBold" />
+                                <TextBlock Text="Browse dino skins."
+                                            TextWrapping="Wrap" Foreground="{DynamicResource MutedTextBrush}" FontSize="12" />
+                            </StackPanel>
+                            <TextBlock Grid.Column="1" Text="Browse →" VerticalAlignment="Center" />
+                        </Grid>
+                    </Border>
+                </Button>
+
+                <!-- Navigates to the real, view-only Content Creator Skins page — see ContentCreatorSkinsViewModel's own doc comment for why that page has real data (unlock status) even though "Skins" above doesn't. -->
+                <Button Background="Transparent" Padding="0" HorizontalContentAlignment="Stretch"
+                        Command="{Binding OpenContentCreatorSkinsCommand}">
+                    <Border Background="{DynamicResource CardBackgroundBrush}" CornerRadius="8" Padding="16">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <StackPanel Grid.Column="0" Spacing="4">
+                                <TextBlock Text="Content Creator Skins" FontWeight="SemiBold" />
+                                <TextBlock Text="See which content creators' skins you've unlocked."
+                                            TextWrapping="Wrap" Foreground="{DynamicResource MutedTextBrush}" FontSize="12" />
+                            </StackPanel>
+                            <TextBlock Grid.Column="1" Text="View →" VerticalAlignment="Center" />
+                        </Grid>
+                    </Border>
+                </Button>
+
+            </StackPanel>
+        </ScrollViewer>
+    </DockPanel>
+
+</UserControl>

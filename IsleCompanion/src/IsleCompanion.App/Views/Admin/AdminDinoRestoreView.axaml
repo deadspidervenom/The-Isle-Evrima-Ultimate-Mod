@@ -1,0 +1,156 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:IsleCompanion.App.ViewModels.Admin"
+             xmlns:models="using:IsleCompanion.App.Models"
+             xmlns:converters="using:IsleCompanion.App.Converters"
+             x:Class="IsleCompanion.App.Views.Admin.AdminDinoRestoreView"
+             x:DataType="vm:AdminDinoRestoreViewModel">
+
+    <ScrollViewer>
+        <StackPanel Spacing="14" MaxWidth="640" HorizontalAlignment="Left">
+
+            <TextBlock Text="Dino Restore" FontSize="22" FontWeight="Bold" />
+            <!-- Rewritten. The old copy was written when this panel
+                 had one button and one kind of source, and had since become
+                 wrong on both counts:
+
+                   - "dead/stored dinos" predated the "active" category. The
+                     picker also lists the player's CURRENTLY ALIVE dino
+                     (dino_snapshots\<base>_active\), which is how you roll
+                     someone back to earlier in the life they're living.
+
+                   - "The target must currently be connected" is now only
+                     true of Restore. Leave as gift works on an offline
+                     player, which is the entire reason it was added.
+
+                 It also never mentioned that Restore kills whatever they're
+                 playing — the one genuinely destructive thing this panel
+                 does. -->
+            <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource MutedTextBrush}"
+                       Text="Pick a player, then one of their dinos — dead, stored, or the one they're currently playing — then a specific point in that dino's life. Review or edit the fields below before you commit." />
+            <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource MutedTextBrush}"
+                       Text="Restore applies the snapshot to their live pawn: the player must be online, and whatever they're currently playing is killed and filed to their dead dinos. Leave as gift puts a copy in their storage instead — it works while they're offline, uses none of their storage slots, and touches nothing they're playing." />
+
+            <TextBlock Text="{Binding LoadPlayersErrorText}" Foreground="#E05656" IsVisible="{Binding HasLoadPlayersError}" />
+
+            <Border Background="{DynamicResource CardBackgroundBrush}" CornerRadius="8" Padding="18">
+                <StackPanel Spacing="14">
+
+                    <StackPanel Spacing="4">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <TextBlock Grid.Column="0" Text="Player" Foreground="{DynamicResource MutedTextBrush}" FontSize="12" VerticalAlignment="Center" />
+                            <Button Grid.Column="1" Content="Refresh" Command="{Binding RefreshPlayersCommand}"
+                                    IsEnabled="{Binding !IsLoadingPlayers}" Padding="8,2" FontSize="11" />
+                        </Grid>
+                        <ComboBox ItemsSource="{Binding Players}" SelectedItem="{Binding SelectedPlayer}"
+                                  HorizontalAlignment="Stretch" PlaceholderText="Select a player...">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate x:DataType="models:KnownPlayerInfo">
+                                    <TextBlock Text="{Binding Label}" />
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                    </StackPanel>
+
+                    <StackPanel Spacing="4" IsVisible="{Binding SelectedPlayer, Converter={x:Static ObjectConverters.IsNotNull}}">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <TextBlock Grid.Column="0" Text="Dino" Foreground="{DynamicResource MutedTextBrush}" FontSize="12" VerticalAlignment="Center" />
+                            <Button Grid.Column="1" Content="Refresh" Command="{Binding RefreshDinosCommand}"
+                                    IsEnabled="{Binding !IsLoadingDinos}" Padding="8,2" FontSize="11" />
+                        </Grid>
+                        <TextBlock Text="{Binding DinosErrorText}" Foreground="#E05656" IsVisible="{Binding HasDinosError}" />
+                        <ComboBox ItemsSource="{Binding Dinos}" SelectedItem="{Binding SelectedDino}"
+                                  HorizontalAlignment="Stretch" PlaceholderText="Select a dead, stored or active dino...">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate x:DataType="models:RestorableDinoInfo">
+                                    <TextBlock Text="{Binding Label}" />
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                    </StackPanel>
+
+                    <StackPanel Spacing="4" IsVisible="{Binding SelectedDino, Converter={x:Static ObjectConverters.IsNotNull}}">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <TextBlock Grid.Column="0" Text="Snapshot (point in this dino's life)" Foreground="{DynamicResource MutedTextBrush}" FontSize="12" VerticalAlignment="Center" />
+                            <Button Grid.Column="1" Content="Refresh" Command="{Binding RefreshSnapshotsCommand}"
+                                    IsEnabled="{Binding !IsLoadingSnapshots}" Padding="8,2" FontSize="11" />
+                        </Grid>
+                        <TextBlock Text="{Binding SnapshotsErrorText}" Foreground="#E05656" IsVisible="{Binding HasSnapshotsError}" />
+                        <ComboBox ItemsSource="{Binding Snapshots}" SelectedItem="{Binding SelectedSnapshot}"
+                                  HorizontalAlignment="Stretch" PlaceholderText="Select a snapshot...">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate x:DataType="models:DinoSnapshotInfo">
+                                    <TextBlock Text="{Binding Label}" />
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                    </StackPanel>
+
+                </StackPanel>
+            </Border>
+
+            <TextBlock Text="{Binding SnapshotErrorText}" Foreground="#E05656" IsVisible="{Binding HasSnapshotError}" />
+            <TextBlock Text="Loading snapshot..." Foreground="{DynamicResource MutedTextBrush}" IsVisible="{Binding IsLoadingSnapshot}" />
+
+            <Border Background="{DynamicResource CardBackgroundBrush}" CornerRadius="8" Padding="18"
+                    IsVisible="{Binding HasSnapshotLoaded}">
+                <StackPanel Spacing="12">
+
+                    <TextBlock Text="Editable fields" FontWeight="Bold" />
+                    <TextBlock TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource MutedTextBrush}"
+                               Text="Everything below is editable. Only the player this restore targets is fixed — the server always uses the player you picked above regardless of anything sent from here." />
+
+                    <ItemsControl ItemsSource="{Binding Fields}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <WrapPanel Orientation="Horizontal" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="models:EditableSnapshotField">
+                                <StackPanel Spacing="2" Margin="0,0,12,10" Width="190">
+                                    <TextBlock Text="{Binding Label}" FontSize="11" Foreground="{DynamicResource MutedTextBrush}"
+                                               TextWrapping="Wrap" IsVisible="{Binding !IsCheckbox}" />
+
+                                    <TextBox Text="{Binding StringValue}" IsVisible="{Binding IsNumber}" />
+
+                                    <TextBox Text="{Binding StringValue}" IsVisible="{Binding IsText}" />
+
+                                    <ComboBox ItemsSource="{Binding DropdownOptions}" SelectedItem="{Binding StringValue}"
+                                              IsVisible="{Binding IsDropdown}" HorizontalAlignment="Stretch">
+                                        <ComboBox.ItemTemplate>
+                                            <DataTemplate x:DataType="x:String">
+                                                <TextBlock Text="{Binding Converter={x:Static converters:EmptyStringToNoneConverter.Instance}}" />
+                                            </DataTemplate>
+                                        </ComboBox.ItemTemplate>
+                                    </ComboBox>
+
+                                    <CheckBox Content="{Binding Label}" IsChecked="{Binding BoolValue}"
+                                              IsVisible="{Binding IsCheckbox}" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                    <TextBlock Text="{Binding SubmitErrorText}" Foreground="#E05656" IsVisible="{Binding HasSubmitError}" />
+                    <TextBlock Text="{Binding LastResultText}" Foreground="#4CAF50" TextWrapping="Wrap"
+                               IsVisible="{Binding LastResultText, Converter={x:Static ObjectConverters.IsNotNull}}" />
+
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Button Content="Restore" Command="{Binding SubmitCommand}"
+                                ToolTip.Tip="Applies to their live pawn. They must be online, and their current dino is killed and filed to their dead dinos." />
+                        <!-- Doesn't need them online, and uses none of their
+                             storage slots. The common case — someone lost a
+                             dino overnight — no longer means waiting for them
+                             to log in. -->
+                        <Button Content="Leave as gift" Command="{Binding SubmitAsGiftCommand}"
+                                ToolTip.Tip="Puts a copy in their storage as an admin gift instead of applying it now" />
+                    </StackPanel>
+
+                </StackPanel>
+            </Border>
+
+        </StackPanel>
+    </ScrollViewer>
+
+</UserControl>

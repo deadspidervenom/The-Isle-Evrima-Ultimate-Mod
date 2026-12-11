@@ -1,0 +1,17 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:IsleCompanion.App.ViewModels.Panels"
+             x:Class="IsleCompanion.App.Views.Panels.SkinScreenshotView"
+             x:DataType="vm:SkinScreenshotHolder">
+
+    <!-- The picture area of a skin tile; DataContext is the tile's SkinScreenshotHolder.
+         Collapsed entirely when the skin has no screenshot/video, so such tiles look exactly as before.
+         A YouTube link shows its thumbnail with a Watch button that plays the video in a sandboxed embedded player. -->
+    <Border IsVisible="{Binding ShowTile}" CornerRadius="6" ClipToBounds="True" Height="130" Background="#22000000">
+        <Grid>
+            <Image Source="{Binding Image}" Stretch="UniformToFill" />
+            <Button IsVisible="{Binding IsVideo}" Command="{Binding OpenVideoCommand}" Content="▶  Watch video"
+                    HorizontalAlignment="Center" VerticalAlignment="Center" />
+        </Grid>
+    </Border>
+</UserControl>

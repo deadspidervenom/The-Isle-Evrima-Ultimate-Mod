@@ -1,0 +1,43 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:IsleCompanion.App.ViewModels.Panels"
+             x:Class="IsleCompanion.App.Views.Panels.SettingsView"
+             x:DataType="vm:SettingsViewModel">
+
+    <StackPanel Spacing="18" MaxWidth="520" HorizontalAlignment="Left">
+
+        <TextBlock Text="Settings" FontSize="22" FontWeight="Bold" />
+
+        <!--
+            No "Connection" section here on purpose — the server address is
+            hardcoded at build time (CompanionEndpoint) and is never an
+            editable setting. No "VOIP Plugin" section either — that toggle
+            moved to the admin-only Plugin Log Stream panel.
+        -->
+        <Border Background="{DynamicResource CardBackgroundBrush}" CornerRadius="8" Padding="18">
+            <StackPanel Spacing="14">
+                <TextBlock Text="App" FontWeight="SemiBold" />
+                <TextBlock Text="Theme" Foreground="{DynamicResource MutedTextBrush}" />
+                <ComboBox ItemsSource="{Binding ThemeOptions}" SelectedItem="{Binding ThemeVariant}" />
+            </StackPanel>
+        </Border>
+
+        <Border Background="{DynamicResource CardBackgroundBrush}" CornerRadius="8" Padding="18">
+            <StackPanel Spacing="10">
+                <TextBlock Text="Window" FontWeight="SemiBold" />
+                <CheckBox Content="Minimize to tray" IsChecked="{Binding CloseToTray}" />
+                <TextBlock Text="When enabled, clicking the window's close button minimizes Isle Companion to the system tray instead of quitting. Use the tray icon's right-click menu to reopen the window or exit for real. Requires a restart to take effect."
+                           Foreground="{DynamicResource MutedTextBrush}" FontSize="12" TextWrapping="Wrap" />
+            </StackPanel>
+        </Border>
+
+        <StackPanel Orientation="Horizontal" Spacing="10">
+            <Button Content="Save" Command="{Binding SaveCommand}" Classes="accent" />
+            <Button Content="Restore defaults" Command="{Binding RestoreDefaultsCommand}" />
+        </StackPanel>
+
+        <TextBlock Text="{Binding SaveStatus}" Foreground="{DynamicResource MutedTextBrush}" />
+
+    </StackPanel>
+
+</UserControl>

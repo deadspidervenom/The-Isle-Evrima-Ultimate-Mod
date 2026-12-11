@@ -1,0 +1,168 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:IsleCompanion.App.ViewModels.Panels"
+             xmlns:views="using:IsleCompanion.App.Views.Panels"
+             x:Class="IsleCompanion.App.Views.Panels.SkinShopView"
+             x:DataType="vm:SkinShopViewModel">
+
+    <!--
+        Buy-only — see SkinShopViewModel's own doc comment. No Apply
+        button appears anywhere on this page, for either presets or the
+        custom-slot purchase card, on purpose.
+    -->
+    <UserControl.Styles>
+        <Style Selector="Border.skinTile">
+            <Setter Property="Background" Value="{DynamicResource CardBackgroundBrush}" />
+            <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="Padding" Value="14" />
+            <Setter Property="Width" Value="240" />
+        </Style>
+        <Style Selector="Border.swatch">
+            <Setter Property="Width" Value="20" />
+            <Setter Property="Height" Value="20" />
+            <Setter Property="CornerRadius" Value="4" />
+            <Setter Property="BorderBrush" Value="#40FFFFFF" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Margin" Value="0,0,4,4" />
+        </Style>
+    </UserControl.Styles>
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Spacing="20" MaxWidth="900" HorizontalAlignment="Left">
+
+            <StackPanel Spacing="12">
+                <Grid ColumnDefinitions="Auto,*,Auto">
+                    <Button Grid.Column="0" Content="← Back" Command="{Binding BackCommand}" Margin="0,0,10,0" />
+                    <TextBlock Grid.Column="1" Text="Skin Shop" FontSize="22" FontWeight="Bold" VerticalAlignment="Center" />
+                    <Button Grid.Column="2" Content="Refresh" Command="{Binding RefreshCommand}" IsEnabled="{Binding !IsLoading}" />
+                </Grid>
+                <TextBlock Text="{Binding StatusText}" Foreground="{DynamicResource MutedTextBrush}"
+                            IsVisible="{Binding StatusText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            </StackPanel>
+
+            <!-- Custom skin unlock -->
+            <Border Background="{DynamicResource CardBackgroundBrush}" CornerRadius="8" Padding="16">
+                <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel Grid.Column="0" Spacing="4">
+                        <TextBlock Text="Custom Skins" FontWeight="SemiBold" />
+                        <TextBlock Text="{Binding SlotCount, StringFormat='One-time unlock — grants {0} save slots for your own custom-colored skins (edit and apply from the Skins page).'}"
+                                    TextWrapping="Wrap" Foreground="{DynamicResource MutedTextBrush}" FontSize="12" />
+                        <TextBlock Text="Custom skins are currently disabled by an admin." Foreground="#E0A030" FontSize="12"
+                                    IsVisible="{Binding !CustomSkinsEnabled}" />
+                    </StackPanel>
+                    <Button Grid.Column="1" VerticalAlignment="Center"
+                            Content="{Binding UnlockButtonLabel}" Command="{Binding UnlockCommand}"
+                            IsEnabled="{Binding !IsUnlocking}" IsVisible="{Binding !CustomSkinsUnlocked}" />
+                    <Button Grid.Column="1" VerticalAlignment="Center"
+                            Content="Unlocked" IsEnabled="False" IsVisible="{Binding CustomSkinsUnlocked}" />
+                </Grid>
+            </Border>
+
+            <!-- A separate one-time unlock. Without it an animated preset still
+                 applies, it just shows its still colours. Hidden entirely when the server has the
+                 feature off. -->
+            <Border Background="{DynamicResource CardBackgroundBrush}" CornerRadius="8" Padding="16"
+                    IsVisible="{Binding ShowAnimatedUnlock}">
+                <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel Grid.Column="0" Spacing="4">
+                        <TextBlock Text="Animated Skins" FontWeight="SemiBold" />
+                        <TextBlock Text="One-time unlock — presets marked Animated move on your dino instead of sitting still. You can switch it on and off from the Skins page."
+                                    TextWrapping="Wrap" Foreground="{DynamicResource MutedTextBrush}" FontSize="12" />
+                    </StackPanel>
+                    <Button Grid.Column="1" VerticalAlignment="Center"
+                            Content="{Binding AnimatedUnlockButtonLabel}" Command="{Binding UnlockAnimatedCommand}"
+                            IsEnabled="{Binding !IsUnlockingAnimated}" IsVisible="{Binding !AnimatedSkinsUnlocked}" />
+                    <Button Grid.Column="1" VerticalAlignment="Center"
+                            Content="Unlocked" IsEnabled="False" IsVisible="{Binding AnimatedSkinsUnlocked}" />
+                </Grid>
+            </Border>
+
+            <!-- Extra custom skin slot — only once already unlocked -->
+            <Border Background="{DynamicResource CardBackgroundBrush}" CornerRadius="8" Padding="16"
+                    IsVisible="{Binding CustomSkinsUnlocked}">
+                <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel Grid.Column="0" Spacing="4">
+                        <TextBlock Text="Extra Custom Skin Slot" FontWeight="SemiBold" />
+                        <TextBlock Text="{Binding TotalCustomSlots, StringFormat='Current slots: {0}'}"
+                                    Foreground="{DynamicResource MutedTextBrush}" FontSize="12" />
+                    </StackPanel>
+                    <Button Grid.Column="1" VerticalAlignment="Center"
+                            Content="{Binding BuyExtraSlotButtonLabel}" Command="{Binding BuyExtraSlotCommand}"
+                            IsEnabled="{Binding !IsBuyingExtraSlot}" IsVisible="{Binding CanBuyExtraSlot}" />
+                    <Button Grid.Column="1" VerticalAlignment="Center"
+                            Content="Max Slots Owned" IsEnabled="False" IsVisible="{Binding !CanBuyExtraSlot}" />
+                </Grid>
+            </Border>
+
+            <!-- Presets -->
+            <StackPanel Spacing="10">
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                    <TextBlock Grid.Column="0" Text="Presets" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="1" Text="{Binding FilterSummary}" HorizontalAlignment="Right"
+                               VerticalAlignment="Center" FontSize="12"
+                               Foreground="{DynamicResource MutedTextBrush}" />
+                </Grid>
+
+                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+                    <TextBox Grid.Column="0" Text="{Binding SearchText}" Watermark="Search presets by name or id" />
+                    <ComboBox Grid.Column="1" ItemsSource="{Binding AvailabilityOptions}"
+                              SelectedIndex="{Binding AvailabilityIndex}" MinWidth="150" />
+                    <Button Grid.Column="2" Content="Clear" Command="{Binding ClearFiltersCommand}"
+                            IsVisible="{Binding IsFiltered}" />
+                </Grid>
+
+                <!-- Two different empty states. "No presets exist" and "your
+                     filter matched nothing" look identical on screen and mean
+                     opposite things, so they say different sentences. -->
+                <TextBlock Text="No skin presets are set up on this server yet." Foreground="{DynamicResource MutedTextBrush}"
+                            IsVisible="{Binding HasNoPresets}" />
+                <TextBlock Text="No presets match that search." Foreground="{DynamicResource MutedTextBrush}"
+                            IsVisible="{Binding HasNoMatches}" />
+                <ItemsControl ItemsSource="{Binding Presets}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <WrapPanel />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate DataType="vm:SkinShopPresetRowViewModel">
+                            <Border Classes="skinTile" Margin="0,0,10,10">
+                                <StackPanel Spacing="8">
+                                    <TextBlock Text="{Binding Name}" FontWeight="Bold" TextTrimming="CharacterEllipsis" />
+                                    <!-- what the skin looks like on a dino; only present when the preset has one.
+                                         The swatches below stay, so an animated preset still shows its colours clearly. -->
+                                    <views:SkinScreenshotView DataContext="{Binding Screenshot}" />
+                                    <TextBlock Text="Animated" FontSize="11" FontWeight="SemiBold" Foreground="#6FA8FF"
+                                               IsVisible="{Binding IsAnimated}" />
+                                    <ItemsControl ItemsSource="{Binding Swatches}">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate DataType="vm:SkinSwatch">
+                                                <Border Classes="swatch" Background="{Binding Brush}" ToolTip.Tip="{Binding Label}" />
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                    <!-- CanBuy, not !Owned: a retired preset
+                                         reaches this list only when the player
+                                         owns it, and the server refuses to sell
+                                         one (PRESET_RETIRED). Hiding the button
+                                         means that refusal isn't something to
+                                         discover by clicking. -->
+                                    <Button Content="{Binding BuyButtonLabel}" Command="{Binding BuyCommand}"
+                                            IsEnabled="{Binding !IsBusy}" IsVisible="{Binding CanBuy}" HorizontalAlignment="Stretch" />
+                                    <Border Background="Transparent" IsVisible="{Binding Owned}">
+                                        <TextBlock Text="{Binding StatusLabel}" Foreground="#4CAF50" FontWeight="Bold" HorizontalAlignment="Center" />
+                                    </Border>
+                                </StackPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+
+        </StackPanel>
+    </ScrollViewer>
+
+</UserControl>

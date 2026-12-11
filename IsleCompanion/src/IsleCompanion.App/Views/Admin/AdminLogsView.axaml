@@ -1,0 +1,98 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:IsleCompanion.App.ViewModels.Admin"
+             x:Class="IsleCompanion.App.Views.Admin.AdminLogsView"
+             x:DataType="vm:AdminLogsViewModel">
+
+    <!--
+        same "card + Open →" navigation shape as
+        PointShopView's Skins/Content Creator Skins cards, just five cards
+        instead of two and no purchase logic. Each card's Command
+        raises this view model's own Open*Requested event; each
+        destination page has its own "← Back" button that returns here
+        (MainWindowViewModel wires both directions).
+    -->
+    <DockPanel MaxWidth="720" HorizontalAlignment="Left">
+
+        <TextBlock DockPanel.Dock="Top" Text="Admin Logs" FontSize="22" FontWeight="Bold" Margin="0,0,0,4" />
+        <TextBlock DockPanel.Dock="Top" Text="Live tails of server/mod/chat activity and the VOIP plugin's diagnostic log."
+                    Foreground="{DynamicResource MutedTextBrush}" Margin="0,0,0,12" TextWrapping="Wrap" />
+
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <StackPanel Spacing="10">
+
+                <Button Background="Transparent" Padding="0" HorizontalContentAlignment="Stretch"
+                        Command="{Binding OpenChatLogsCommand}">
+                    <Border Background="{DynamicResource CardBackgroundBrush}" CornerRadius="8" Padding="16">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <StackPanel Grid.Column="0" Spacing="4">
+                                <TextBlock Text="Chat Logs" FontWeight="SemiBold" />
+                                <TextBlock Text="Live tail of decoded in-game chat, relayed from the server."
+                                            TextWrapping="Wrap" Foreground="{DynamicResource MutedTextBrush}" FontSize="12" />
+                            </StackPanel>
+                            <TextBlock Grid.Column="1" Text="Open →" VerticalAlignment="Center" />
+                        </Grid>
+                    </Border>
+                </Button>
+
+                <Button Background="Transparent" Padding="0" HorizontalContentAlignment="Stretch"
+                        Command="{Binding OpenServerLogCommand}">
+                    <Border Background="{DynamicResource CardBackgroundBrush}" CornerRadius="8" Padding="16">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <StackPanel Grid.Column="0" Spacing="4">
+                                <TextBlock Text="Server Log" FontWeight="SemiBold" />
+                                <TextBlock Text="Live tail of TheIsle.log, relayed from the server."
+                                            TextWrapping="Wrap" Foreground="{DynamicResource MutedTextBrush}" FontSize="12" />
+                            </StackPanel>
+                            <TextBlock Grid.Column="1" Text="Open →" VerticalAlignment="Center" />
+                        </Grid>
+                    </Border>
+                </Button>
+
+                <Button Background="Transparent" Padding="0" HorizontalContentAlignment="Stretch"
+                        Command="{Binding OpenModLogCommand}">
+                    <Border Background="{DynamicResource CardBackgroundBrush}" CornerRadius="8" Padding="16">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <StackPanel Grid.Column="0" Spacing="4">
+                                <TextBlock Text="Mod Log" FontWeight="SemiBold" />
+                                <TextBlock Text="Live tail of IsleETUMmod's own log file, relayed from the server."
+                                            TextWrapping="Wrap" Foreground="{DynamicResource MutedTextBrush}" FontSize="12" />
+                            </StackPanel>
+                            <TextBlock Grid.Column="1" Text="Open →" VerticalAlignment="Center" />
+                        </Grid>
+                    </Border>
+                </Button>
+
+                <Button Background="Transparent" Padding="0" HorizontalContentAlignment="Stretch"
+                        Command="{Binding OpenMixedLogCommand}">
+                    <Border Background="{DynamicResource CardBackgroundBrush}" CornerRadius="8" Padding="16">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <StackPanel Grid.Column="0" Spacing="4">
+                                <TextBlock Text="Mixed Log" FontWeight="SemiBold" />
+                                <TextBlock Text="Interleaved Server Log + Mod Log, each line prefixed with its source."
+                                            TextWrapping="Wrap" Foreground="{DynamicResource MutedTextBrush}" FontSize="12" />
+                            </StackPanel>
+                            <TextBlock Grid.Column="1" Text="Open →" VerticalAlignment="Center" />
+                        </Grid>
+                    </Border>
+                </Button>
+
+                <Button Background="Transparent" Padding="0" HorizontalContentAlignment="Stretch"
+                        Command="{Binding OpenPluginLogStreamCommand}">
+                    <Border Background="{DynamicResource CardBackgroundBrush}" CornerRadius="8" Padding="16">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <StackPanel Grid.Column="0" Spacing="4">
+                                <TextBlock Text="Plugin Log Stream" FontWeight="SemiBold" />
+                                <TextBlock Text="Diagnostic aid for troubleshooting the VOIP plugin."
+                                            TextWrapping="Wrap" Foreground="{DynamicResource MutedTextBrush}" FontSize="12" />
+                            </StackPanel>
+                            <TextBlock Grid.Column="1" Text="Open →" VerticalAlignment="Center" />
+                        </Grid>
+                    </Border>
+                </Button>
+
+            </StackPanel>
+        </ScrollViewer>
+    </DockPanel>
+
+</UserControl>

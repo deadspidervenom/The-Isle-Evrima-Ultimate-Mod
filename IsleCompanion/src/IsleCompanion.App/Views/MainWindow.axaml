@@ -1,0 +1,199 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:IsleCompanion.App.ViewModels"
+        xmlns:conv="using:IsleCompanion.App.Converters"
+        x:Class="IsleCompanion.App.Views.MainWindow"
+        x:DataType="vm:MainWindowViewModel"
+        Title="Isle Companion"
+        Icon="avares://IsleCompanion/Assets/app-icon.ico"
+        Width="1140" Height="780"
+        MinWidth="760" MinHeight="480"
+        Background="{DynamicResource PanelBackgroundBrush}">
+
+    <Grid ColumnDefinitions="220,*" RowDefinitions="*,32">
+
+        <!-- ── Sidebar ─────────────────────────────────────────────────── -->
+        <Border Grid.Row="0" Grid.Column="0" Background="{DynamicResource SidebarBackgroundBrush}">
+            <DockPanel>
+                <TextBlock DockPanel.Dock="Top" Text="ISLE COMPANION"
+                           Margin="16,18,16,12" FontWeight="Bold" FontSize="13"
+                           Foreground="{DynamicResource MutedTextBrush}" LetterSpacing="1" />
+
+                <ScrollViewer DockPanel.Dock="Top">
+                <ItemsControl ItemsSource="{Binding Groups}" Margin="6,0">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:SidebarGroupViewModel">
+                            <StackPanel IsVisible="{Binding IsVisible}" Margin="0,0,0,2">
+
+                                <!-- ── Leaf entry (Account Info): plain top-level row, no header/chevron ── -->
+                                <ItemsControl IsVisible="{Binding IsLeaf}" ItemsSource="{Binding Children}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:PanelViewModelBase">
+                                            <!--
+                                                Security-relevant, not
+                                                cosmetic: IsVisible/IsEnabled
+                                                set directly on the Button
+                                                itself (not a Style/Selector
+                                                indirection like the old
+                                                ListBox version) so an
+                                                AdminOnly panel is fully
+                                                removed from
+                                                layout/hit-testing/keyboard
+                                                nav, not just visually blank.
+                                                Same on every row below.
+                                            -->
+                                            <Button Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).SelectPanelCommand}"
+                                                    CommandParameter="{Binding}"
+                                                    IsVisible="{Binding IsVisible}"
+                                                    IsEnabled="{Binding IsVisible}"
+                                                    BorderThickness="0"
+                                                    HorizontalAlignment="Stretch"
+                                                    HorizontalContentAlignment="Left"
+                                                    Padding="8,6">
+                                                <Button.Background>
+                                                    <MultiBinding Converter="{x:Static conv:ReferenceEqualsConverter.Instance}">
+                                                        <Binding />
+                                                        <Binding Path="$parent[Window].((vm:MainWindowViewModel)DataContext).SelectedPanel" />
+                                                    </MultiBinding>
+                                                </Button.Background>
+                                                <!--
+                                                    Fill was hardcoded
+                                                    "White" (missed in the earlier hardcoded-hex
+                                                    pass, since it isn't a hex literal) — invisible
+                                                    against a light SidebarBackgroundBrush. Now
+                                                    PrimaryTextBrush, which is White on Dark and
+                                                    #1B1D21 on Light — reads correctly against both
+                                                    the transparent/unselected background and
+                                                    SelectedRowBrush in either theme. Same fix
+                                                    applied to the two other Fill="White" Paths
+                                                    below (category-children leaf rows).
+                                                -->
+                                                <StackPanel Orientation="Horizontal" Spacing="10">
+                                                    <Path Data="{Binding IconKey, Converter={x:Static conv:IconKeyToGeometryConverter.Instance}}"
+                                                          Fill="{DynamicResource PrimaryTextBrush}" Width="16" Height="16" Stretch="Uniform"
+                                                          VerticalAlignment="Center" />
+                                                    <TextBlock Text="{Binding Title}" VerticalAlignment="Center" />
+                                                </StackPanel>
+                                            </Button>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+
+                                <!-- ── Category entry: toggleable header + indented children ── -->
+                                <StackPanel IsVisible="{Binding !IsLeaf}">
+                                    <Button Command="{Binding ToggleExpandedCommand}"
+                                            Background="Transparent" BorderThickness="0"
+                                            HorizontalContentAlignment="Stretch"
+                                            Padding="8,6" HorizontalAlignment="Stretch">
+                                        <Grid ColumnDefinitions="Auto,*,Auto">
+                                            <Path Grid.Column="0"
+                                                  Data="{Binding IconKey, Converter={x:Static conv:IconKeyToGeometryConverter.Instance}}"
+                                                  Fill="{DynamicResource MutedTextBrush}" Width="16" Height="16" Stretch="Uniform"
+                                                  Margin="0,0,10,0" />
+                                            <TextBlock Grid.Column="1" Text="{Binding Title}"
+                                                       VerticalAlignment="Center" Foreground="{DynamicResource MutedTextBrush}"
+                                                       FontWeight="Bold" FontSize="12" />
+                                            <StackPanel Grid.Column="2" Orientation="Horizontal">
+                                                <TextBlock Text="&#x25B4;" Foreground="{DynamicResource MutedTextBrush}" IsVisible="{Binding IsExpanded}" />
+                                                <TextBlock Text="&#x25BE;" Foreground="{DynamicResource MutedTextBrush}" IsVisible="{Binding !IsExpanded}" />
+                                            </StackPanel>
+                                        </Grid>
+                                    </Button>
+
+                                    <StackPanel IsVisible="{Binding IsExpanded}" Margin="14,0,0,0">
+
+                                        <ItemsControl ItemsSource="{Binding RealChildren}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate x:DataType="vm:PanelViewModelBase">
+                                                    <Button Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).SelectPanelCommand}"
+                                                            CommandParameter="{Binding}"
+                                                            IsVisible="{Binding IsVisible}"
+                                                            IsEnabled="{Binding IsVisible}"
+                                                            BorderThickness="0"
+                                                            HorizontalAlignment="Stretch"
+                                                            HorizontalContentAlignment="Left"
+                                                            Padding="8,6">
+                                                        <Button.Background>
+                                                            <MultiBinding Converter="{x:Static conv:ReferenceEqualsConverter.Instance}">
+                                                                <Binding />
+                                                                <Binding Path="$parent[Window].((vm:MainWindowViewModel)DataContext).SelectedPanel" />
+                                                            </MultiBinding>
+                                                        </Button.Background>
+                                                        <StackPanel Orientation="Horizontal" Spacing="10">
+                                                            <Path Data="{Binding IconKey, Converter={x:Static conv:IconKeyToGeometryConverter.Instance}}"
+                                                                  Fill="{DynamicResource PrimaryTextBrush}" Width="14" Height="14" Stretch="Uniform"
+                                                                  VerticalAlignment="Center" />
+                                                            <TextBlock Text="{Binding Title}" VerticalAlignment="Center" FontSize="13" />
+                                                        </StackPanel>
+                                                    </Button>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+
+                                        <!--
+                                            § dropdown organization —
+                                            functioning panels above, TBA
+                                            ones below, separated. Only
+                                            shown when this group actually
+                                            has both kinds (e.g. Account
+                                            Info-style single-panel groups
+                                            never show it).
+                                        -->
+                                        <Border Height="1" Background="{DynamicResource SeparatorBrush}" Margin="8,6"
+                                                IsVisible="{Binding HasBothKinds}" />
+
+                                        <ItemsControl ItemsSource="{Binding PlaceholderChildren}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate x:DataType="vm:PanelViewModelBase">
+                                                    <Button Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).SelectPanelCommand}"
+                                                            CommandParameter="{Binding}"
+                                                            IsVisible="{Binding IsVisible}"
+                                                            IsEnabled="{Binding IsVisible}"
+                                                            BorderThickness="0"
+                                                            HorizontalAlignment="Stretch"
+                                                            HorizontalContentAlignment="Left"
+                                                            Padding="8,6">
+                                                        <Button.Background>
+                                                            <MultiBinding Converter="{x:Static conv:ReferenceEqualsConverter.Instance}">
+                                                                <Binding />
+                                                                <Binding Path="$parent[Window].((vm:MainWindowViewModel)DataContext).SelectedPanel" />
+                                                            </MultiBinding>
+                                                        </Button.Background>
+                                                        <StackPanel Orientation="Horizontal" Spacing="10">
+                                                            <Path Data="{Binding IconKey, Converter={x:Static conv:IconKeyToGeometryConverter.Instance}}"
+                                                                  Fill="{DynamicResource PrimaryTextBrush}" Width="14" Height="14" Stretch="Uniform"
+                                                                  VerticalAlignment="Center" />
+                                                            <TextBlock Text="{Binding Title}" VerticalAlignment="Center" FontSize="13" />
+                                                        </StackPanel>
+                                                    </Button>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+
+                                    </StackPanel>
+                                </StackPanel>
+
+                            </StackPanel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                </ScrollViewer>
+            </DockPanel>
+        </Border>
+
+        <!-- ── Content ─────────────────────────────────────────────────── -->
+        <ContentControl Grid.Row="0" Grid.Column="1"
+                         Content="{Binding SelectedPanel}"
+                         Margin="24" />
+
+        <!-- ── Status bar ──────────────────────────────────────────────── -->
+        <Border Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="2"
+                Background="{DynamicResource SidebarBackgroundBrush}"
+                BorderThickness="0,1,0,0" BorderBrush="{DynamicResource SeparatorBrush}">
+            <TextBlock Text="{Binding ConnectionStatusText}"
+                       VerticalAlignment="Center" Margin="14,0"
+                       FontSize="12" Foreground="{DynamicResource MutedTextBrush}" />
+        </Border>
+    </Grid>
+
+</Window>

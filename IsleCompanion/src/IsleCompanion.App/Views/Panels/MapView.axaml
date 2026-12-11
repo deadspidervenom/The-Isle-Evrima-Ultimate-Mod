@@ -1,0 +1,752 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:IsleCompanion.App.ViewModels.Panels"
+             x:Class="IsleCompanion.App.Views.Panels.MapView"
+             x:DataType="vm:MapViewModel">
+
+    <!--
+        plain Canvas + Image, not a WebView (see
+        MapViewModel's own doc comment). Pan/zoom is handled entirely in
+        this view's code-behind (MapView.axaml.cs) via a TransformGroup on
+        MapCanvas — pure UI interaction state, not something the view
+        model needs to know about. Dots are pre-positioned in the image's
+        OWN pixel space by MapViewModel.WorldToScreen, so they ride along
+        with the same TransformGroup as the map image itself — no
+        per-frame recomputation needed on pan/zoom.
+    -->
+    <Grid RowDefinitions="Auto,*">
+
+        <!-- Toolbar. Reorganised into a single card of three short rows
+             grouped by what they act on — view controls, then the two
+             filters, then waypoints — rather than the stack of loose rows
+             this grew into one feature at a time. WrapPanel throughout so
+             a narrow window reflows instead of clipping.
+
+             The cursor-coordinate readout and the dot/interval diagnostic
+             line are both gone: they existed to solve the calibration and
+             position-source problems, both of which are settled. The
+             underlying CursorWorldText/DotDiagnosticText properties are
+             kept in the view model but no longer surfaced, so they can be
+             re-added to a debug view without redoing the plumbing. -->
+        <!-- Squeezed-map fix: the toolbar used to grow with every calibration reading and the map got whatever
+             was left (a few rows high with 8 readings). The toolbar now has a maximum height and scrolls inside it, so
+             the map always keeps the rest of the window. The scrollbar is always shown (not Auto): an Auto scrollbar that appears and
+             disappears as the readings list changes height can send the layout into an endless re-measure loop. -->
+        <ScrollViewer Grid.Row="0" MaxHeight="380" VerticalScrollBarVisibility="Visible" HorizontalScrollBarVisibility="Disabled" Margin="0,0,0,10">
+        <StackPanel Spacing="8">
+            <Grid ColumnDefinitions="*,Auto">
+                <TextBlock Grid.Column="0" Text="Map" FontSize="22" FontWeight="Bold" VerticalAlignment="Center" />
+                <Button Grid.Column="1" Content="Refresh" Command="{Binding RefreshCommand}" IsEnabled="{Binding !IsLoading}" />
+            </Grid>
+
+            <Border Background="{DynamicResource CardBackgroundBrush}" CornerRadius="8" Padding="12">
+                <StackPanel Spacing="8">
+
+                    <!-- View: where the map is looking, and the trail overlay. -->
+                    <WrapPanel VerticalAlignment="Center">
+                        <Button Content="Center" Command="{Binding CenterOnSelfCommand}" Margin="0,0,8,0"
+                                ToolTip.Tip="Jump the view to your own marker" />
+                        <ToggleSwitch Content="Follow" IsChecked="{Binding FollowSelf}" Margin="0,0,12,0"
+                                ToolTip.Tip="Keep the view smoothly centred on you as you move" />
+                        <ToggleSwitch Content="Trail" IsChecked="{Binding ShowTrail}" Margin="0,0,8,0"
+                                ToolTip.Tip="Draw a line through everywhere you've walked on this dino" />
+                        <Button Content="Clear trail" Command="{Binding ClearTrailCommand}" Margin="0,0,12,0" />
+                        <ToggleSwitch Content="Zones" IsChecked="{Binding ShowZones}" Margin="0,0,12,0"
+                                ToolTip.Tip="Show live migration and sanctuary zones (if the server allows it)" />
+                        <CheckBox Content="Capture at death" IsChecked="{Binding CaptureTrailAtDeath}"
+                                VerticalAlignment="Center"
+                                ToolTip.Tip="Save a PNG of the map when your dino dies, before the trail is discarded" />
+                    </WrapPanel>
+
+                    <!-- Filters: who appears on the map. -->
+                    <WrapPanel VerticalAlignment="Center">
+                        <TextBlock Text="Show:" VerticalAlignment="Center" Margin="0,0,8,0" />
+                        <!-- [Correction] No free-text species field — the server
+                             derives "species" mode's target from the caller's own
+                             current species (see MapViewModel.Mode), because letting
+                             a player type an arbitrary species would let them scout
+                             for prey or threats without earning it. -->
+                        <ComboBox ItemsSource="{Binding AvailableModes}" SelectedItem="{Binding Mode}"
+                                MinWidth="130" Margin="0,0,20,0" />
+                        <!-- Party code — additive to the game's own Group mechanic. -->
+                        <TextBlock Text="Party code:" VerticalAlignment="Center" Margin="0,0,8,0" />
+                        <TextBox Text="{Binding PartyCode}" Watermark="e.g. ABC123" MinWidth="130" Margin="0,0,8,0" />
+                        <Button Content="Set" Command="{Binding ApplyPartyCodeCommand}" IsEnabled="{Binding !IsSavingPartyCode}" Margin="0,0,6,0" />
+                        <Button Content="Clear" Command="{Binding ClearPartyCodeCommand}" IsEnabled="{Binding !IsSavingPartyCode}" />
+                    </WrapPanel>
+
+                    <!-- Waypoints. Right-click placement rather than an "add"
+                         button with coordinate fields: the position IS the input,
+                         and typing world coordinates by hand would be far worse
+                         than pointing at the spot. -->
+                    <WrapPanel VerticalAlignment="Center">
+                        <TextBlock Text="Waypoint:" VerticalAlignment="Center" Margin="0,0,8,0" />
+                        <TextBox Text="{Binding NewWaypointLabel}" Watermark="label (optional)" MinWidth="160" Margin="0,0,8,0" />
+                        <CheckBox Content="Share with party" IsChecked="{Binding ShareNewWaypoints}"
+                                VerticalAlignment="Center" Margin="0,0,12,0"
+                                ToolTip.Tip="New waypoints are private unless this is ticked" />
+                        <TextBlock Text="right-click the map to place" VerticalAlignment="Center"
+                                Foreground="{DynamicResource MutedTextBrush}" FontSize="12" />
+                        <ToggleSwitch Content="Show waypoints" IsChecked="{Binding ShowWaypoints}" Margin="12,0,0,0"
+                                ToolTip.Tip="Show waypoints on the map (if the server allows it)" />
+                    </WrapPanel>
+
+                <!-- Zone legend AND per-type toggles in one control.
+                         Keeping them separate would let the key disagree
+                         with what's on the map. Built from the same enum the
+                         style service uses, so adding a zone type can't
+                         leave a stale hardcoded swatch behind. -->
+                    <WrapPanel VerticalAlignment="Center" IsVisible="{Binding ShowZones}">
+                        <TextBlock Text="Zones:" VerticalAlignment="Center" Margin="0,0,10,0"
+                                Foreground="{DynamicResource MutedTextBrush}" FontSize="12" />
+                        <ItemsControl ItemsSource="{Binding ZoneTypeToggles}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate DataType="vm:ZoneTypeToggleViewModel">
+                                    <CheckBox IsChecked="{Binding IsVisible}" Margin="0,0,10,0" MinWidth="0">
+                                        <StackPanel Orientation="Horizontal" Spacing="5">
+                                            <Border Background="{Binding SwatchColor}" Width="11" Height="11"
+                                                    CornerRadius="2" VerticalAlignment="Center" />
+                                            <TextBlock Text="{Binding Name}" FontSize="12" VerticalAlignment="Center" />
+                                        </StackPanel>
+                                    </CheckBox>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <Button Content="Colours…" Command="{Binding EditZoneColorsCommand}"
+                                FontSize="12" Padding="8,2" Margin="6,0,0,0"
+                                ToolTip.Tip="Pick your own colour for each zone type — the map updates as you choose" />
+                        <!-- Sits with the per-type toggles rather than up in
+                             the view row: it filters zones, which is what
+                             everything else on this row does. Off by
+                             default — a sleeping zone is still worth
+                             knowing the location of. -->
+                        <!-- Only offered when the server actually serves the
+                             data. A toggle for something the server refuses
+                             would just be a button that produces an error. -->
+                        <CheckBox Content="Heatmap" IsChecked="{Binding ShowHeatmap}"
+                                  IsVisible="{Binding HeatmapAvailable}"
+                                  VerticalAlignment="Center" FontSize="12" Margin="12,0,0,0" MinWidth="0"
+                                  ToolTip.Tip="Shade areas where a lot of players have recently been" />
+                        <CheckBox Content="Hide dormant" IsChecked="{Binding HideDormantZones}"
+                                VerticalAlignment="Center" FontSize="12" Margin="12,0,0,0" MinWidth="0"
+                                ToolTip.Tip="Show only zones that are live for your species right now" />
+                    </WrapPanel>
+
+
+                    <!-- Custom Zones. The legend toggle is for everyone when zones exist;
+                         the editor is admin-only and only when the server has a
+                         custom prime condition switched on. -->
+                    <WrapPanel VerticalAlignment="Center">
+                        <CheckBox Content="Custom zones" IsChecked="{Binding ShowCustomZones}"
+                                  IsVisible="{Binding CustomZonesToggleVisible}"
+                                  VerticalAlignment="Center" FontSize="12" Margin="0,0,12,0" MinWidth="0"
+                                  ToolTip.Tip="Show the zones you need to visit for the server's custom prime condition" />
+                        <ToggleSwitch Content="Edit custom zones" IsChecked="{Binding EditCustomZones}"
+                                      IsVisible="{Binding CanEditCustomZones}"
+                                      IsEnabled="{Binding CustomZonesEditAvailable}" Margin="0,0,6,0"
+                                      ToolTip.Tip="Admin: right-click the map to add a zone, Ctrl+right-click to move the selected one. Needs the server's custom prime condition switched on." />
+                        <TextBlock Text="for custom conditions" FontSize="11" VerticalAlignment="Center" Margin="0,0,12,0"
+                                   Foreground="{DynamicResource MutedTextBrush}"
+                                   IsVisible="{Binding CanEditCustomZones}" />
+                        <TextBlock Text="{Binding CustomZonesStatus}" VerticalAlignment="Center" FontSize="12"
+                                   Foreground="{DynamicResource MutedTextBrush}"
+                                   IsVisible="{Binding EditCustomZones}" />
+                    </WrapPanel>
+
+                    <StackPanel Spacing="6" IsVisible="{Binding EditCustomZones}">
+                        <TextBlock TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource MutedTextBrush}"
+                                   Text="Right-click the map to add a zone. Pick a zone below to edit it; Ctrl+right-click moves the selected zone. Sizes are in game units (100 = 1 m). Press Save to publish. Players see these zones only when the server's condition is set to custom_zones." />
+                        <ListBox ItemsSource="{Binding CustomZones}" SelectedItem="{Binding SelectedCustomZone}"
+                                 MaxHeight="120">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate DataType="vm:MapCustomZoneViewModel">
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <Border Background="{Binding StrokeColor}" Width="12" Height="12" CornerRadius="2" VerticalAlignment="Center" />
+                                        <TextBlock Text="{Binding Name}" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                        <WrapPanel IsVisible="{Binding SelectedCustomZone, Converter={x:Static ObjectConverters.IsNotNull}}">
+                            <TextBlock Text="Name" VerticalAlignment="Center" Margin="0,0,6,0" FontSize="12" />
+                            <TextBox Text="{Binding SelectedCustomZone.Name}" MinWidth="140" Margin="0,0,12,0" />
+                            <TextBlock Text="Shape" VerticalAlignment="Center" Margin="0,0,6,0" FontSize="12" />
+                            <ComboBox SelectedItem="{Binding SelectedCustomZone.Shape}" Margin="0,0,12,0">
+                                <x:String>circle</x:String>
+                                <x:String>box</x:String>
+                            </ComboBox>
+                            <TextBlock Text="Radius / half-width" VerticalAlignment="Center" Margin="0,0,6,0" FontSize="12" />
+                            <TextBox Text="{Binding SelectedCustomZone.RadiusXText}" Width="90" Margin="0,0,12,0" />
+                            <TextBlock Text="Half-height" VerticalAlignment="Center" Margin="0,0,6,0" FontSize="12"
+                                       IsVisible="{Binding SelectedCustomZone.IsBox}" />
+                            <TextBox Text="{Binding SelectedCustomZone.RadiusYText}" Width="90" Margin="0,0,12,0"
+                                     IsVisible="{Binding SelectedCustomZone.IsBox}" />
+                            <TextBlock Text="Colour #RRGGBB" VerticalAlignment="Center" Margin="0,0,6,0" FontSize="12" />
+                            <TextBox Text="{Binding SelectedCustomZone.ColorText}" Width="90" Margin="0,0,12,0" />
+                            <Button Content="Delete zone" Command="{Binding DeleteSelectedCustomZoneCommand}" />
+                        </WrapPanel>
+                        <WrapPanel>
+                            <TextBlock Text="Zones a player must visit (0 = all)" VerticalAlignment="Center" Margin="0,0,6,0" FontSize="12" />
+                            <TextBox Text="{Binding CustomZonesRequiredText}" Width="60" Margin="0,0,12,0" />
+                            <Button Content="Save to server" Command="{Binding SaveCustomZonesCommand}" />
+                        </WrapPanel>
+                    </StackPanel>
+
+                    <!-- Calibration. Collapsed behind a toggle because it's a
+                         one-off setup task, and because while it's on a
+                         left-click records a point instead of panning. -->
+                    <WrapPanel VerticalAlignment="Center">
+                        <ToggleSwitch Content="Calibrate map" IsChecked="{Binding CalibrationMode}" Margin="0,0,12,0"
+                                IsVisible="{Binding CanCalibrate}"
+                                ToolTip.Tip="Line the map up with the game's real coordinates (admin only)" />
+                        <Button Content="Apply" Command="{Binding ApplyCalibrationCommand}" Margin="0,0,6,0"
+                                IsVisible="{Binding CalibrationMode}" />
+                        <Button Content="Reset" Command="{Binding ResetCalibrationCommand}" Margin="0,0,12,0"
+                                IsVisible="{Binding CalibrationMode}" />
+                        <TextBlock Text="{Binding CalibrationSummary}" VerticalAlignment="Center" FontSize="12"
+                                FontFamily="Consolas,Menlo,monospace"
+                                Foreground="{DynamicResource MutedTextBrush}"
+                                IsVisible="{Binding CalibrationMode}" />
+                    </WrapPanel>
+
+                    <TextBlock IsVisible="{Binding CalibrationMode}" TextWrapping="Wrap" FontSize="12"
+                            Foreground="{DynamicResource MutedTextBrush}"
+                            Text="Stand somewhere you can identify on the map and left-click that exact spot — each click adds one reading. Take readings spread across the island: a yellow circle on the map shows the best place for the next one, and coloured dots show how far the flat fit is off at each reading (green under 4 m, amber 4–10 m, red over 10 m) so you can see where the map image is inaccurate. Keep going until the survey line says there are enough (admin free-cam lets you fly there; your position keeps updating while you fly, and free-cam movement is kept out of the walked trail). Zoom in before you click so the click lands exactly on your spot — one map pixel is about 1.4 m. Points close together can't fix the scale or any rotation of the map image. More readings average out click error, and the tool flags a reading that looks like a misclick. Press Apply to publish the fit to the server." />
+
+                    <!-- [Multi-point calibration] the readings so far: where each was, how far the fit puts it from where it was
+                         clicked, on/off, remove. A reading that looks like a misclick is shown in amber with a note. -->
+                    <ItemsControl ItemsSource="{Binding CalPoints}" IsVisible="{Binding CalibrationMode}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:CalibrationPointRowViewModel">
+                                <StackPanel Margin="0,2">
+                                    <Grid ColumnDefinitions="26,*,110,64,Auto,Auto">
+                                        <TextBlock Grid.Column="0" Text="{Binding Number}" VerticalAlignment="Center" FontSize="12"
+                                                   Foreground="{Binding ErrorColor}" />
+                                        <TextBlock Grid.Column="1" Text="{Binding WorldText}" VerticalAlignment="Center" FontSize="12"
+                                                   FontFamily="Consolas,Menlo,monospace" Foreground="{Binding ErrorColor}"
+                                                   ToolTip.Tip="Where the server said you were (metres from the world origin)" />
+                                        <TextBlock Grid.Column="2" Text="{Binding PixelText}" VerticalAlignment="Center" FontSize="12"
+                                                   FontFamily="Consolas,Menlo,monospace" Foreground="{Binding ErrorColor}"
+                                                   ToolTip.Tip="Where you clicked on the map image (pixels)" />
+                                        <TextBlock Grid.Column="3" Text="{Binding ErrorText}" VerticalAlignment="Center" FontSize="12"
+                                                   FontWeight="SemiBold" HorizontalAlignment="Right" Foreground="{Binding ErrorColor}"
+                                                   ToolTip.Tip="How far the fitted map puts this reading from where you clicked it" />
+                                        <CheckBox Grid.Column="4" IsChecked="{Binding Enabled}" Margin="10,0,0,0" MinWidth="0"
+                                                  ToolTip.Tip="Use this reading in the fit" />
+                                        <Button Grid.Column="5" Content="✕" Command="{Binding RemoveCommand}" Padding="6,0" Margin="4,0,0,0"
+                                                ToolTip.Tip="Remove this reading" />
+                                    </Grid>
+                                    <TextBlock Text="{Binding NoteText}" IsVisible="{Binding HasNote}" FontSize="11" TextWrapping="Wrap"
+                                               Margin="26,0,0,2" Foreground="{Binding ErrorColor}" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                    <TextBlock Text="{Binding CalFitText}" FontSize="12" FontWeight="SemiBold" TextWrapping="Wrap"
+                               IsVisible="{Binding CalFitText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                    <TextBlock Text="{Binding CalHintText}" FontSize="12" TextWrapping="Wrap" Foreground="#FFE5C07B"
+                               IsVisible="{Binding CalHintText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                    <!-- [Survey] how learnable the map's errors are so far, and when there are enough readings. -->
+                    <TextBlock Text="{Binding CalSurveyText}" FontSize="12" TextWrapping="Wrap"
+                               IsVisible="{Binding CalSurveyText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                    <!-- [Suggested spot] why the last click was NOT added, and the "Not here" button that moves the circle on. -->
+                    <TextBlock Text="{Binding CalWarningText}" FontSize="12" FontWeight="SemiBold" TextWrapping="Wrap" Foreground="#FFEF7B7B"
+                               IsVisible="{Binding CalWarningText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                    <Button Content="Not here — suggest another spot" Command="{Binding SuggestAnotherSpotCommand}" HorizontalAlignment="Left"
+                            IsVisible="{Binding CalSuggestVisible}"
+                            ToolTip.Tip="The circle is somewhere you can't or don't want to go: move it to the next-best spot" />
+                    <Button Content="Clear all readings" Command="{Binding ClearCalibrationPointsCommand}" HorizontalAlignment="Left"
+                            IsVisible="{Binding CalibrationMode}" />
+
+                    <TextBlock Text="{Binding CalibrationFilePath}" IsVisible="{Binding CalibrationMode}"
+                            FontSize="11" FontFamily="Consolas,Menlo,monospace" TextWrapping="Wrap"
+                            Foreground="{DynamicResource MutedTextBrush}" />
+
+                    <TextBlock Text="{Binding CalibrationStatus}" Foreground="#FF6FBF73" FontSize="12"
+                            TextWrapping="Wrap"
+                            IsVisible="{Binding CalibrationStatus, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+                    <!-- Only your OWN waypoints are listed. The server rejects
+                         acting on anyone else's regardless, so this is a UI
+                         courtesy rather than the actual boundary. -->
+                    <ItemsControl ItemsSource="{Binding Waypoints}" IsVisible="{Binding ShowWaypoints}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate DataType="vm:MapWaypointViewModel">
+                                <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,2,0,0"
+                                            IsVisible="{Binding IsMine}">
+                                    <Button Content="✕" FontSize="11" Padding="6,1"
+                                            Command="{Binding $parent[ItemsControl].((vm:MapViewModel)DataContext).DeleteWaypointCommand}"
+                                            CommandParameter="{Binding}" />
+                                    <Button Content="{Binding ShareButtonText}" FontSize="11" Padding="6,1" MinWidth="62"
+                                            Command="{Binding $parent[ItemsControl].((vm:MapViewModel)DataContext).ToggleWaypointSharedCommand}"
+                                            CommandParameter="{Binding}" />
+                                    <TextBlock Text="{Binding Label}" VerticalAlignment="Center" FontSize="12" />
+                                    <!-- Server-assigned id. Shown because the
+                                         duplicate-row problem has survived
+                                         three fixes at different layers, and
+                                         this distinguishes the two remaining
+                                         explanations at a glance: matching ids
+                                         mean one waypoint rendered twice,
+                                         differing ids mean two were really
+                                         created. -->
+                                    <TextBlock Text="{Binding IdLabel}" VerticalAlignment="Center" FontSize="11"
+                                            Foreground="{DynamicResource MutedTextBrush}" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </Border>
+
+            <TextBlock Text="{Binding WaypointStatus}" Foreground="#FFD8654F" FontSize="12"
+                        IsVisible="{Binding WaypointStatus, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                        TextWrapping="Wrap" />
+
+            <TextBlock Text="{Binding StatusText}" Foreground="{DynamicResource MutedTextBrush}"
+                        IsVisible="{Binding StatusText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                        TextWrapping="Wrap" />
+        </StackPanel>
+        </ScrollViewer>
+
+        <Border Grid.Row="1" Name="Viewport" ClipToBounds="True" Background="Black" CornerRadius="8"
+                PointerWheelChanged="Viewport_PointerWheelChanged"
+                PointerPressed="Viewport_PointerPressed"
+                PointerMoved="Viewport_PointerMoved"
+                PointerExited="Viewport_PointerExited"
+                PointerReleased="Viewport_PointerReleased">
+            <!-- This was never about the
+                 image, the tiling, the centering timing, or NaN in the
+                 transform. It was layout placement.
+
+                 A Canvas with an explicit Width/Height and the DEFAULT
+                 HorizontalAlignment/VerticalAlignment of Stretch is
+                 arranged by Avalonia exactly as if it were Center —
+                 ArrangeCore does `originX += (availableWidth -
+                 size.Width) / 2` for Stretch and Center alike. With a
+                 ~880px viewport and a 7800px canvas that puts
+                 MapCanvas.Bounds at roughly (-3460, -3480) BEFORE any
+                 RenderTransform runs.
+
+                 RenderTransform is a post-layout transform: it transforms
+                 the element around its laid-out position, it does not
+                 move that position. So CenterView's pan math — which
+                 assumes the canvas's top-left coincides with the
+                 Viewport's top-left — was correct in isolation but
+                 anchored ~3500px off in both axes. Scaled by 0.11 and
+                 panned by ~+20, every pixel lands outside the Border's
+                 ClipToBounds region, leaving only its black Background.
+
+                 That single offset explains all four previous rounds
+                 producing byte-identical "still solid black" results:
+                 none of them touched layout placement. It also explains
+                 why the diagnostics were silent — the lime rectangle and
+                 MapLoadErrorText are children of this same off-screen
+                 canvas, so neither could ever have been visible even
+                 when reporting a genuine failure.
+
+                 Left/Top alignment pins Bounds to (0,0), which is the
+                 origin every bit of the pan/zoom math already assumes. -->
+            <Canvas Name="MapCanvas" Width="7800" Height="7817"
+                    HorizontalAlignment="Left" VerticalAlignment="Top">
+                <!-- The map image itself (Assets/gateway-map.webp, full
+                     7800x7817) is added here programmatically by
+                     MapView.axaml.cs's LoadMapImage, so a decode failure
+                     has somewhere to report itself rather than silently
+                     showing nothing — see that method's own comment for
+                     why this is back to a single WebP rather than the
+                     JPEG tile mosaic. Nothing is declared here for the
+                     map; MapLoadErrorText below stays on top of it since
+                     code-behind Inserts the image at index 0. -->
+                <TextBlock Name="MapLoadErrorText" IsVisible="False" Foreground="Red" FontSize="220" FontWeight="Bold"
+                            Canvas.Left="200" Canvas.Top="200" TextWrapping="Wrap" Width="4000" />
+
+                <!-- Density heatmap. First child of MapCanvas, so it sits
+                     under the zone overlay, the trail and the markers: it
+                     is background context and must never obscure a zone
+                     outline or a player dot.
+
+                     This block was previously placed in the TOOLBAR
+                     StackPanel rather than in MapCanvas. Ticking Heatmap
+                     therefore dropped a 7800x7817 element into the toolbar,
+                     which blew out the whole panel's layout — the zone row,
+                     the calibration row and the map all vanished. It looked
+                     like a rendering crash; it was an element in the wrong
+                     parent.
+
+                     Canvas.Left/Top and the explicit size are REQUIRED, not
+                     decoration — see the zone layer's comment below. Without
+                     them the ItemsControl has no layout box, every item
+                     stacks at (0,0), and nothing draws.
+
+                     Polygon, not Ellipse: the server sends a grid of busy
+                     cells and the view model flood-fills touching cells into
+                     one region per tier, so the shape is the crowd's actual
+                     footprint rather than a circle. Points is IList<Point>,
+                     matching the zone outlines — a string reaches the
+                     binding with no type converter and throws mid-layout. -->
+                <ItemsControl ItemsSource="{Binding HeatRegions}"
+                              IsVisible="{Binding ShowHeatmap}"
+                              Canvas.Left="0" Canvas.Top="0"
+                              Width="7800" Height="7817">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <Canvas Width="7800" Height="7817" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Polygon Points="{Binding Points}"
+                                     Fill="{Binding Fill}"
+                                     Stroke="{Binding StrokeColor}"
+                                     StrokeThickness="{Binding ResolvedStrokeThickness}"
+                                     ToolTip.Tip="{Binding Description}" />
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <!-- Canvas.Left/Top + explicit size are belt-and-braces
+                     against the same class of bug as the Canvas above:
+                     the ItemsControl's own layout box would otherwise be
+                     0x0 (its inner Canvas ItemsPanel reports no desired
+                     size). Dots still draw either way — Canvas doesn't
+                     clip children — but pinning it to the map's own
+                     pixel space keeps every coordinate in this subtree
+                     in one shared frame of reference. -->
+                <!-- Trail sits BEHIND the markers so a dot is never hidden
+                     under its own path. Points are in map-pixel space and
+                     the stroke is counter-scaled, so the line keeps a
+                     constant on-screen width at any zoom. -->
+                <!-- Zone overlay. First child, so it sits UNDER the trail,
+                     markers and waypoints — zones are area context, and a
+                     translucent fill covering a player dot would defeat the
+                     point of the map. -->
+                <!-- Canvas.Left/Top and an explicit size are REQUIRED here,
+                     not decoration. Without them this ItemsControl has no
+                     size of its own, so its ItemsPanel Canvas measures to
+                     0x0 and every item positioned at a Canvas.Left of a few
+                     thousand pixels is arranged outside a zero-sized
+                     presenter and never reaches the screen.
+                     
+                     That is exactly what happened: zone data was correct
+                     (82 zones, sizes 42-1244px, centres inside the image)
+                     and absolutely nothing drew.
+
+                     This applies to EVERY ItemsControl in this canvas, not
+                     just ones whose items are offset — the trail's segments
+                     sit at the origin and disappeared just the same once it
+                     became an ItemsControl. Dots and Waypoints only ever
+                     worked because they happened to carry these attributes
+                     from the start. -->
+                <ItemsControl ItemsSource="{Binding Zones}" IsVisible="{Binding ShowZones}"
+                              Canvas.Left="0" Canvas.Top="0"
+                              Width="7800" Height="7817">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate><Canvas /></ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemContainerTheme>
+                        <ControlTheme TargetType="ContentPresenter" x:DataType="vm:MapZoneViewModel">
+                            <Setter Property="Canvas.Left" Value="{Binding Left}" />
+                            <Setter Property="Canvas.Top" Value="{Binding Top}" />
+                        </ControlTheme>
+                    </ItemsControl.ItemContainerTheme>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate DataType="vm:MapZoneViewModel">
+                            <!-- Both shapes are always present and toggled by
+                                 IsEllipse, rather than swapped by a template
+                                 selector: two cheap always-built shapes with
+                                 one hidden is simpler than a selector, and
+                                 zone counts are small (80 on Gateway).
+                                 Sizes are in MAP pixels, so zones scale with
+                                 the map instead of being counter-scaled like
+                                 the markers — a zone's real extent is the
+                                 information, so it must shrink as you zoom
+                                 out. -->
+                            <Panel>
+                                <Ellipse Width="{Binding Width}" Height="{Binding Height}"
+                                         Fill="{Binding ZoneFillColor}"
+                                         Stroke="{Binding ZoneStrokeColor}"
+                                         StrokeThickness="{Binding ResolvedStrokeThickness}"
+                                         IsVisible="{Binding IsEllipseVisible}"
+                                         ToolTip.Tip="{Binding Description}" />
+                                <Rectangle Width="{Binding Width}" Height="{Binding Height}"
+                                           Fill="{Binding ZoneFillColor}"
+                                           Stroke="{Binding ZoneStrokeColor}"
+                                           StrokeThickness="{Binding ResolvedStrokeThickness}"
+                                           IsVisible="{Binding IsBoxVisible}"
+                                           ToolTip.Tip="{Binding Description}" />
+                                <!-- Spline zones draw their real outline. The
+                                     points are already absolute map-pixel
+                                     coordinates, so this one sits at the
+                                     canvas origin via the negative offset
+                                     below rather than at the container's
+                                     Left/Top like the other two shapes. -->
+                                <Polygon Points="{Binding Outline}"
+                                         Fill="{Binding ZoneFillColor}"
+                                         Stroke="{Binding ZoneStrokeColor}"
+                                         StrokeThickness="{Binding ResolvedStrokeThickness}"
+                                         IsVisible="{Binding IsOutlineVisible}"
+                                         ToolTip.Tip="{Binding Description}">
+                                    <Polygon.RenderTransform>
+                                        <TranslateTransform X="{Binding OutlineOffsetX}" Y="{Binding OutlineOffsetY}" />
+                                    </Polygon.RenderTransform>
+                                </Polygon>
+                            </Panel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <!-- Custom Zones: admin-drawn areas for the server's custom prime
+                     condition. Same canvas size and map-pixel geometry as the
+                     migration zones above. Each zone wears its own colour. -->
+                <ItemsControl ItemsSource="{Binding CustomZones}" IsVisible="{Binding ShowCustomZones}"
+                              Canvas.Left="0" Canvas.Top="0"
+                              Width="7800" Height="7817">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate><Canvas /></ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemContainerTheme>
+                        <ControlTheme TargetType="ContentPresenter" x:DataType="vm:MapCustomZoneViewModel">
+                            <Setter Property="Canvas.Left" Value="{Binding Left}" />
+                            <Setter Property="Canvas.Top" Value="{Binding Top}" />
+                        </ControlTheme>
+                    </ItemsControl.ItemContainerTheme>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate DataType="vm:MapCustomZoneViewModel">
+                            <Panel>
+                                <Ellipse Width="{Binding Width}" Height="{Binding Height}"
+                                         Fill="{Binding FillColor}" Stroke="{Binding StrokeColor}"
+                                         StrokeThickness="{Binding StrokeThickness}"
+                                         IsVisible="{Binding IsCircle}"
+                                         ToolTip.Tip="{Binding Description}" />
+                                <Rectangle Width="{Binding Width}" Height="{Binding Height}"
+                                           Fill="{Binding FillColor}" Stroke="{Binding StrokeColor}"
+                                           StrokeThickness="{Binding StrokeThickness}"
+                                           IsVisible="{Binding IsBox}"
+                                           ToolTip.Tip="{Binding Description}" />
+                            </Panel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <!-- Same explicit size as every other layer in this canvas.
+                     The trail rendered fine when it was a single Polyline
+                     placed directly in MapCanvas; it stopped when it became
+                     an ItemsControl of segments, because an ItemsControl
+                     with no size of its own gives its ItemsPanel Canvas a
+                     0x0 measure and nothing inside is ever arranged onto
+                     the screen. Item POSITION has nothing to do with it —
+                     the trail's items sit at the origin and still vanished. -->
+                <ItemsControl ItemsSource="{Binding TrailSegments}" IsVisible="{Binding ShowTrail}"
+                              Canvas.Left="0" Canvas.Top="0"
+                              Width="7800" Height="7817">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate><Canvas /></ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate DataType="vm:TrailSegmentViewModel">
+                            <!-- One polyline per unbroken run. Points are already
+                                 in map-pixel space, so the containers sit at the
+                                 canvas origin and need no Canvas.Left/Top of
+                                 their own — unlike markers, whose position IS
+                                 the container offset. -->
+                            <Polyline Points="{Binding Points}"
+                                      Stroke="#FF4FC3F7"
+                                      StrokeThickness="{Binding $parent[ItemsControl].((vm:MapViewModel)DataContext).TrailThickness}"
+                                      StrokeLineCap="Round" StrokeJoin="Round" />
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <!-- [Suggested spot] "somewhere around here is best" for the next calibration reading. Sized in MAP pixels so
+                     it covers a real stretch of ground, with a constant on-screen outline (CalSuggestStroke) like the trail.
+                     Not hit-testable, so clicking inside it still records a reading. Same explicit Canvas.Left/Top as
+                     everything else in this canvas. -->
+                <Ellipse Canvas.Left="{Binding CalSuggestLeft}" Canvas.Top="{Binding CalSuggestTop}"
+                         Width="{Binding CalSuggestDiameter}" Height="{Binding CalSuggestDiameter}"
+                         Fill="#26FFD54F" Stroke="#FFFFD54F" StrokeThickness="{Binding CalSuggestStroke}"
+                         StrokeDashArray="4,3" IsHitTestVisible="False"
+                         IsVisible="{Binding CalSuggestVisible}" />
+
+                <!-- [Survey] each calibration reading as a dot coloured by how far the flat fit puts it from where it was clicked.
+                     Same item-container positioning and counter-scale as the player dots (see the long comment on them). -->
+                <ItemsControl ItemsSource="{Binding CalMarkers}" Canvas.Left="0" Canvas.Top="0" Width="7800" Height="7817">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate><Canvas /></ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemContainerTheme>
+                        <ControlTheme TargetType="ContentPresenter" x:DataType="vm:CalibrationMarkerViewModel">
+                            <Setter Property="Canvas.Left" Value="{Binding ScreenX}" />
+                            <Setter Property="Canvas.Top" Value="{Binding ScreenY}" />
+                        </ControlTheme>
+                    </ItemsControl.ItemContainerTheme>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate DataType="vm:CalibrationMarkerViewModel">
+                            <Canvas Width="0" Height="0">
+                                <Canvas.RenderTransform>
+                                    <ScaleTransform ScaleX="{Binding Scale}" ScaleY="{Binding Scale}" />
+                                </Canvas.RenderTransform>
+                                <Ellipse Width="16" Height="16" Canvas.Left="-8" Canvas.Top="-8"
+                                         Fill="{Binding FillColor}" Stroke="White" StrokeThickness="2"
+                                         ToolTip.Tip="{Binding Tip}" />
+                                <TextBlock Text="{Binding Label}" Canvas.Left="-60" Canvas.Top="10" Width="120"
+                                           TextAlignment="Center" TextWrapping="NoWrap"
+                                           Foreground="White" FontSize="11" FontWeight="Bold" />
+                            </Canvas>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <!-- Look-direction indicator, YOURS ONLY. The server never
+                     sends anyone else's facing, so there is deliberately no
+                     collection here — one element bound to your own position
+                     and angle. Sits above the trail and below the dots so
+                     the marker itself is never obscured by its own cone. -->
+                <Canvas Canvas.Left="0" Canvas.Top="0" Width="0" Height="0"
+                        IsVisible="{Binding HasLookDirection}">
+                    <Canvas.RenderTransform>
+                        <TransformGroup>
+                            <!-- Order matters: rotate the cone about its own
+                                 tip first, then translate that tip onto the
+                                 player. Reversing these would swing the cone
+                                 around the map origin instead. -->
+                            <RotateTransform Angle="{Binding LookAngleDegrees}" />
+                            <ScaleTransform ScaleX="{Binding MarkerScaleValue}" ScaleY="{Binding MarkerScaleValue}" />
+                            <TranslateTransform X="{Binding SelfPixelX}" Y="{Binding SelfPixelY}" />
+                        </TransformGroup>
+                    </Canvas.RenderTransform>
+                    <!-- Drawn pointing right (+X) at 0 degrees, apex at the
+                         origin so it fans out from the player rather than
+                         covering them. Roughly a 60-degree field. -->
+                    <Path Data="M 0,0 L 34,-19 A 39,39 0 0 1 34,19 Z"
+                          Fill="#553DDC84" Stroke="#AA3DDC84" StrokeThickness="1" />
+                </Canvas>
+
+                <ItemsControl ItemsSource="{Binding Dots}"
+                              Canvas.Left="0" Canvas.Top="0"
+                              Width="7800" Height="7817">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate><Canvas /></ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <!-- Canvas.Left/Top
+                         MUST be set on the generated ITEM CONTAINER, not on
+                         the root of the ItemTemplate.
+
+                         An ItemsControl wraps every item in a ContentPresenter,
+                         and it is that ContentPresenter which is the actual
+                         child of the ItemsPanel Canvas. The template's root
+                         element is a child of the ContentPresenter, so
+                         Canvas.Left/Top set there attach to an element whose
+                         parent is not a Canvas — the properties bind and
+                         resolve fine, they simply have nothing to act on.
+                         Every container therefore sat at Canvas (0,0), which
+                         is why the marker always drew at the map image's
+                         top-left corner regardless of position, appearing as
+                         a part-clipped arc with its label cut off on the left.
+                         That also explains why the position looked "off by a
+                         wildly varying amount": it was never moving at all,
+                         and the apparent offset was just StackPanel layout
+                         (a centred Ellipse inside a StackPanel sized by the
+                         much wider TextBlock) plus the negative margins.
+
+                         Nothing was wrong with ScreenX/ScreenY — the
+                         diagnostic line confirms they resolve correctly. -->
+                    <ItemsControl.ItemContainerTheme>
+                        <ControlTheme TargetType="ContentPresenter" x:DataType="vm:MapDotViewModel">
+                            <Setter Property="Canvas.Left" Value="{Binding ScreenX}" />
+                            <Setter Property="Canvas.Top" Value="{Binding ScreenY}" />
+                        </ControlTheme>
+                    </ItemsControl.ItemContainerTheme>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate DataType="vm:MapDotViewModel">
+                            <!-- Zero-sized Canvas so the container's own layout
+                                 box can't shift anything: the dot's anchor is
+                                 exactly (ScreenX, ScreenY), and each child is
+                                 placed at an explicit offset from it. The old
+                                 StackPanel + negative-margin arrangement made
+                                 the marker's real position depend on how wide
+                                 the player's name happened to render, which is
+                                 why the offset looked inconsistent between
+                                 players. A Canvas doesn't clip, so children at
+                                 negative coordinates still draw.
+
+                                 Sizes are in MAP pixels, so the marker scales
+                                 with zoom like everything else on the canvas.
+                                 Fixed on-screen size would need a counter-scale
+                                 — worth revisiting if it reads oddly at the
+                                 extremes of the zoom range. -->
+                            <Canvas Width="0" Height="0">
+                                <!-- Counter-scale of 1/zoom, so every size below
+                                     is effectively in SCREEN pixels and the
+                                     marker stays the same size at any zoom.
+                                     RenderTransformOrigin resolves to (0,0) on a
+                                     zero-sized Canvas, so this scales about the
+                                     dot's anchor point rather than drifting it. -->
+                                <Canvas.RenderTransform>
+                                    <ScaleTransform ScaleX="{Binding Scale}" ScaleY="{Binding Scale}" />
+                                </Canvas.RenderTransform>
+                                <Ellipse Width="13" Height="13" Canvas.Left="-6.5" Canvas.Top="-6.5"
+                                            Fill="#FF3DDC84" Stroke="Black" StrokeThickness="1.5"
+                                            ToolTip.Tip="{Binding DisplayName}" />
+                                <!-- Fixed-width box centred on the anchor, with the
+                                     text centred inside it — centres the label
+                                     under the dot without the layout depending on
+                                     how long the player's name happens to be.
+                                     That dependency is exactly what made the old
+                                     marker's offset look inconsistent between
+                                     players. -->
+                                <TextBlock Text="{Binding DisplayName}" Canvas.Left="-100" Canvas.Top="9"
+                                            Width="200" TextAlignment="Center" TextWrapping="NoWrap"
+                                            Foreground="White" FontSize="11" FontWeight="Bold" />
+                            </Canvas>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <!-- Waypoint layer. Separate ItemsControl rather than a
+                     merged collection with the player dots: the two have
+                     different shapes, different colours and different
+                     interactions, and keeping them apart means a change to
+                     one can't disturb the other's positioning — which, given
+                     the container-positioning bug the dots hit, is worth the
+                     small duplication. Same ItemContainerTheme approach for
+                     exactly that reason. -->
+                <ItemsControl ItemsSource="{Binding Waypoints}" IsVisible="{Binding ShowWaypoints}"
+                              Canvas.Left="0" Canvas.Top="0"
+                              Width="7800" Height="7817">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate><Canvas /></ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemContainerTheme>
+                        <ControlTheme TargetType="ContentPresenter" x:DataType="vm:MapWaypointViewModel">
+                            <Setter Property="Canvas.Left" Value="{Binding ScreenX}" />
+                            <Setter Property="Canvas.Top" Value="{Binding ScreenY}" />
+                        </ControlTheme>
+                    </ItemsControl.ItemContainerTheme>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate DataType="vm:MapWaypointViewModel">
+                            <Canvas Width="0" Height="0">
+                                <Canvas.RenderTransform>
+                                    <ScaleTransform ScaleX="{Binding Scale}" ScaleY="{Binding Scale}" />
+                                </Canvas.RenderTransform>
+                                <!-- Diamond rather than a circle so waypoints
+                                     are distinguishable from player dots by
+                                     shape as well as colour. -->
+                                <Path Data="M 0,-7 L 7,0 L 0,7 L -7,0 Z"
+                                        Fill="{Binding MarkerColor}" Stroke="Black" StrokeThickness="1.5"
+                                        ToolTip.Tip="{Binding DisplayLabel}" />
+                                <TextBlock Text="{Binding DisplayLabel}" Canvas.Left="-100" Canvas.Top="9"
+                                            Width="200" TextAlignment="Center" TextWrapping="NoWrap"
+                                            Foreground="{Binding MarkerColor}" FontSize="10" FontWeight="Bold" />
+                            </Canvas>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </Canvas>
+        </Border>
+    </Grid>
+
+</UserControl>

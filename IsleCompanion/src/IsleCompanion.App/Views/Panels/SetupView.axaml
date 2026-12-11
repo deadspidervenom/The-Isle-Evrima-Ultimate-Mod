@@ -1,0 +1,135 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:IsleCompanion.App.ViewModels.Panels"
+             x:Class="IsleCompanion.App.Views.Panels.SetupView"
+             x:DataType="vm:SetupViewModel">
+
+    <!--
+        This panel has three bordered sections that can easily add up to
+        more vertical height than the window has available (especially at
+        the app's MinHeight=480) — without a ScrollViewer here, anything
+        past the visible area was simply clipped with no way to reach it
+        at all, rather than reflowing or resizing. This is a self-contained
+        fix (just this panel's own root), not a MainWindow-wide change.
+    -->
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+    <StackPanel Spacing="18" MaxWidth="560" HorizontalAlignment="Left" Margin="0,0,12,12">
+
+        <TextBlock Text="Setup" FontSize="22" FontWeight="Bold" />
+        <TextBlock Text="First-run help — nothing on this panel runs automatically; every check and action below only happens when you click its button."
+                   Foreground="{DynamicResource MutedTextBrush}" TextWrapping="Wrap" />
+
+        <!-- ── Mumble VOIP plugin ─────────────────────────────────────── -->
+        <Border Background="{DynamicResource CardBackgroundBrush}" CornerRadius="8" Padding="18">
+            <StackPanel Spacing="10">
+                <TextBlock Text="Mumble VOIP Plugin" FontWeight="SemiBold" />
+                <TextBlock Text="Enables proximity voice chat while you play. Installs into your own Mumble plugins folder."
+                           Foreground="{DynamicResource MutedTextBrush}" TextWrapping="Wrap" />
+                <TextBlock Text="{Binding PluginStatusText}" TextWrapping="Wrap" />
+
+                <WrapPanel Orientation="Horizontal">
+                    <Button Content="Check status" Command="{Binding RecheckPluginCommand}" Margin="0,0,10,10" />
+                    <Button Content="Install now" Classes="accent" Command="{Binding InstallPluginCommand}" Margin="0,0,10,10" />
+                    <Button Content="Open install folder" Command="{Binding OpenInstallFolderCommand}" Margin="0,0,10,10" />
+                </WrapPanel>
+
+                <TextBlock Text="{Binding PluginActionMessage}"
+                           Foreground="{DynamicResource MutedTextBrush}" TextWrapping="Wrap"
+                           IsVisible="{Binding PluginActionMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            </StackPanel>
+        </Border>
+
+        <!-- ── Firewall exception ─────────────────────────────────────── -->
+        <Border Background="{DynamicResource CardBackgroundBrush}" CornerRadius="8" Padding="18">
+            <StackPanel Spacing="10">
+                <TextBlock Text="Firewall Exception" FontWeight="SemiBold" />
+                <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource MutedTextBrush}"
+                           Text="This app only ever connects OUT to your server — nothing needs to be opened on your router. On a strict Windows Firewall setup, though, that outbound connection can occasionally be silently blocked. Only worth touching if the app has trouble connecting." />
+                <TextBlock Text="{Binding FirewallStatusText}" TextWrapping="Wrap" />
+
+                <!--
+                    Three buttons here, one with a fairly long label
+                    ("Add exception (needs admin)") — a non-wrapping
+                    horizontal StackPanel (previous revision) could push the
+                    third button past the panel's own MaxWidth and off the
+                    visible content area with nothing to indicate it was
+                    even there. WrapPanel reflows to a second line instead.
+                -->
+                <WrapPanel Orientation="Horizontal">
+                    <Button Content="Check status" Command="{Binding RecheckFirewallCommand}" Margin="0,0,10,10" />
+                    <Button Content="Add exception (needs admin)" Classes="accent"
+                            Command="{Binding AddFirewallExceptionCommand}" Margin="0,0,10,10" />
+                    <Button Content="Open Windows Firewall settings" Command="{Binding OpenFirewallSettingsCommand}" Margin="0,0,10,10" />
+                </WrapPanel>
+
+                <TextBlock Text="{Binding FirewallActionMessage}"
+                           Foreground="{DynamicResource MutedTextBrush}" TextWrapping="Wrap"
+                           IsVisible="{Binding FirewallActionMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            </StackPanel>
+        </Border>
+
+        <!-- ── Mumble VOIP firewall exception ──────────────────────────── -->
+        <!--
+            [New] Separate from the app's own firewall section above on
+            purpose — neither that rule (scoped to this app's own exe) nor
+            the plugin install above (just a file copy) ever actually
+            added an exception for Mumble itself. Mumble is a completely
+            separate program with its own executable and its own traffic.
+        -->
+        <Border Background="{DynamicResource CardBackgroundBrush}" CornerRadius="8" Padding="18">
+            <StackPanel Spacing="10">
+                <TextBlock Text="Mumble VOIP Firewall Exception" FontWeight="SemiBold" />
+                <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource MutedTextBrush}"
+                           Text="Separate from this app's own firewall exception above — Mumble is its own program (mumble.exe), so it needs its own exception. Only worth touching if Mumble VOIP specifically has trouble connecting even though everything else here works." />
+                <TextBlock Text="{Binding MumbleFirewallStatusText}" TextWrapping="Wrap" />
+
+                <!--
+                    [New] Manual override — needed for a portable Mumble
+                    install, a non-default install location, or a
+                    renamed/rebranded build where the exe isn't literally
+                    "mumble.exe". Both optional; blank falls back to
+                    auto-detection (see SetupService.AddMumbleFirewallRules).
+                -->
+                <Grid ColumnDefinitions="*,*">
+                    <StackPanel Grid.Column="0" Spacing="4" Margin="0,0,10,0">
+                        <TextBlock Text="Mumble folder (optional)" Foreground="{DynamicResource MutedTextBrush}" FontSize="12" />
+                        <TextBox Text="{Binding MumbleFolderOverride}" Watermark="C:\Program Files\Mumble" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Spacing="4">
+                        <TextBlock Text="Exe name (optional)" Foreground="{DynamicResource MutedTextBrush}" FontSize="12" />
+                        <TextBox Text="{Binding MumbleExeNameOverride}" Watermark="mumble.exe" />
+                    </StackPanel>
+                </Grid>
+                <TextBlock Text="Leave both blank to auto-detect. Set these if auto-detect can't find Mumble, or if you're running a portable/renamed build."
+                           Foreground="{DynamicResource MutedTextBrush}" FontSize="12" TextWrapping="Wrap" />
+
+                <WrapPanel Orientation="Horizontal">
+                    <Button Content="Check status" Command="{Binding RecheckMumbleFirewallCommand}" Margin="0,0,10,10" />
+                    <Button Content="Add exception (needs admin)" Classes="accent"
+                            Command="{Binding AddMumbleFirewallExceptionCommand}" Margin="0,0,10,10" />
+                    <Button Content="Open Windows Firewall settings" Command="{Binding OpenFirewallSettingsCommand}" Margin="0,0,10,10" />
+                </WrapPanel>
+
+                <TextBlock Text="{Binding MumbleFirewallActionMessage}"
+                           Foreground="{DynamicResource MutedTextBrush}" TextWrapping="Wrap"
+                           IsVisible="{Binding MumbleFirewallActionMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            </StackPanel>
+        </Border>
+
+        <!-- ── General help ────────────────────────────────────────────── -->
+        <Border Background="{DynamicResource CardBackgroundBrush}" CornerRadius="8" Padding="18">
+            <StackPanel Spacing="8">
+                <TextBlock Text="Other things to know" FontWeight="SemiBold" />
+                <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource MutedTextBrush}"
+                           Text="• The server address is fixed for this build — there's nothing to type in or configure." />
+                <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource MutedTextBrush}"
+                           Text="• 'Waiting to link' on the Account Info panel is normal right after install — it clears itself the first time you connect to either the game server or the Mumble server." />
+                <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource MutedTextBrush}"
+                           Text="• Your credential file lives in this app's own config\credentials.ini folder — a server admin may ask for it if you need help troubleshooting a stuck link." />
+            </StackPanel>
+        </Border>
+
+    </StackPanel>
+    </ScrollViewer>
+
+</UserControl>

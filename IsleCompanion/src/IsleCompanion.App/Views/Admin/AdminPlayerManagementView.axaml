@@ -1,0 +1,229 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:IsleCompanion.App.ViewModels.Admin"
+             xmlns:models="using:IsleCompanion.App.Models"
+             x:Class="IsleCompanion.App.Views.Admin.AdminPlayerManagementView"
+             x:DataType="vm:AdminPlayerManagementViewModel">
+
+    <ScrollViewer>
+        <StackPanel Spacing="14" MaxWidth="560" HorizontalAlignment="Left">
+
+            <TextBlock Text="Admin Overrides" FontSize="22" FontWeight="Bold" />
+            <!-- Said "grant or deduct points" while this panel also
+                 grants and revokes skins, slots and unlocks below. Combined
+                 with the player picker living inside the points card, the
+                 whole screen read as points-only. -->
+            <TextBlock Text="Pick a target once — one player, or many via the mode switch below — then adjust points or grants below. Everything on this page acts on the target selected here."
+                       Foreground="{DynamicResource MutedTextBrush}" TextWrapping="Wrap" />
+
+            <TextBlock Text="{Binding LoadErrorText}" Foreground="#E05656" IsVisible="{Binding HasLoadError}" />
+            <TextBlock Text="{Binding ErrorText}" Foreground="#E05656" IsVisible="{Binding HasError}" />
+
+            <!-- The player picker used to sit INSIDE the points card,
+                 which made it look like it scoped only that card — while the
+                 grants card below silently acted on the same selection. It
+                 is its own card now, above both, so the shared scope is
+                 visible rather than implied. -->
+            <Border Background="{DynamicResource CardBackgroundBrush}" CornerRadius="8" Padding="18">
+                <StackPanel Spacing="14">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Grid.Column="0" Text="Target" FontWeight="Bold" VerticalAlignment="Center" />
+                        <!--
+                            Raw protocol values
+                            ("single"/"many"), not friendly labels — same
+                            ItemsSource/SelectedItem-over-plain-strings
+                            pattern the preset/player pickers on this page
+                            already use, since a per-item friendly label
+                            would need SelectedValue/SelectedValueBinding,
+                            which nothing in this app uses yet.
+                        -->
+                        <ComboBox Grid.Column="1" ItemsSource="{Binding TargetModeOptions}" SelectedItem="{Binding TargetMode}" />
+                    </Grid>
+
+                    <!-- ── Single player ────────────────────────────────── -->
+                    <StackPanel Spacing="14" IsVisible="{Binding !IsManyMode}">
+                        <StackPanel Spacing="4">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <TextBlock Grid.Column="0" Text="Applies to everything on this page"
+                                           Foreground="{DynamicResource MutedTextBrush}" FontSize="12" VerticalAlignment="Center" />
+                                <Button Grid.Column="1" Content="Refresh" Command="{Binding RefreshPlayersCommand}"
+                                        IsEnabled="{Binding !IsLoadingPlayers}" Padding="8,2" FontSize="11" />
+                            </Grid>
+                            <ComboBox ItemsSource="{Binding Players}" SelectedItem="{Binding SelectedPlayer}"
+                                      HorizontalAlignment="Stretch" PlaceholderText="Select a player...">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate x:DataType="models:KnownPlayerInfo">
+                                        <TextBlock Text="{Binding Label}" />
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+                        </StackPanel>
+
+                        <StackPanel Spacing="2" IsVisible="{Binding SelectedPlayer, Converter={x:Static ObjectConverters.IsNotNull}}">
+                            <TextBlock Text="Current balance" Foreground="{DynamicResource MutedTextBrush}" FontSize="12" />
+                            <TextBlock Text="{Binding SelectedPlayer.Points}" FontSize="18" FontWeight="Bold" />
+                        </StackPanel>
+                    </StackPanel>
+
+                    <!-- ── Many players ───────────────
+                         Two-step: Preview resolves the selector into an
+                         exact list and shows it, nothing applies yet — the
+                         points/grant actions below only ever act on THIS
+                         reviewed list, never a re-resolved "online" at the
+                         moment a button is clicked. -->
+                    <StackPanel Spacing="10" IsVisible="{Binding IsManyMode}">
+                        <ComboBox ItemsSource="{Binding SelectorOptions}" SelectedItem="{Binding Selector}"
+                                  HorizontalAlignment="Left" MinWidth="200" />
+
+                        <TextBox Text="{Binding FilteredIdsText}"
+                                 IsVisible="{Binding IsFilteredSelector}"
+                                 Watermark="One steamId64 per line, or comma-separated"
+                                 AcceptsReturn="True" MinHeight="70" TextWrapping="Wrap" />
+
+                        <Button Content="Preview" Command="{Binding PreviewCommand}" IsEnabled="{Binding !IsPreviewBusy}"
+                                HorizontalAlignment="Left" />
+
+                        <TextBlock Text="{Binding PreviewRows.Count, StringFormat='{}{0} player(s) matched — nothing applied yet'}"
+                                   Foreground="{DynamicResource MutedTextBrush}" FontSize="12"
+                                   IsVisible="{Binding HasPreviewed}" />
+
+                        <ItemsControl ItemsSource="{Binding PreviewRows}" MaxHeight="220">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate DataType="vm:MassGrantPreviewRow">
+                                    <Border Background="{DynamicResource ControlBackgroundBrush}" CornerRadius="6"
+                                            Padding="8,5" Margin="0,0,0,4">
+                                        <Grid ColumnDefinitions="*,Auto">
+                                            <TextBlock Grid.Column="0" Text="{Binding DisplayName}" TextTrimming="CharacterEllipsis" FontSize="13" />
+                                            <TextBlock Grid.Column="1" Text="{Binding SteamId}" Foreground="{DynamicResource MutedTextBrush}"
+                                                       FontFamily="Consolas,monospace" FontSize="11" />
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+
+            <Border Background="{DynamicResource CardBackgroundBrush}" CornerRadius="8" Padding="18">
+                <StackPanel Spacing="14">
+
+                    <TextBlock Text="Points" FontWeight="Bold" />
+
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="Amount (negative to deduct)" Foreground="{DynamicResource MutedTextBrush}" FontSize="12" />
+                        <NumericUpDown Value="{Binding Delta}" FormatString="0" Increment="10" />
+                    </StackPanel>
+
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="Reason (optional)" Foreground="{DynamicResource MutedTextBrush}" FontSize="12" />
+                        <TextBox Text="{Binding Reason}" Watermark="e.g. compensation for a lost skin" />
+                    </StackPanel>
+
+                    <TextBlock Text="{Binding LastResultText}" Foreground="#4CAF50"
+                               IsVisible="{Binding LastResultText, Converter={x:Static ObjectConverters.IsNotNull}}" />
+
+                    <Button Content="Adjust Points" Command="{Binding AdjustCommand}" IsEnabled="{Binding !IsSubmitting}" />
+
+                </StackPanel>
+            </Border>
+
+            <!-- ── Grants and revokes ────────────────────────────────────── -->
+            <!-- Same selected player as the points panel above. Granting
+                 skips the points cost entirely rather than charging zero:
+                 the player is being given the thing, not sold it cheap. -->
+            <Border Background="{DynamicResource CardBackgroundBrush}" CornerRadius="8" Padding="16">
+                <StackPanel Spacing="10">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Grid.Column="0" Text="{Binding GrantSectionTitle}"
+                                   FontWeight="Bold" VerticalAlignment="Center" />
+                        <!-- A mode, not a second row of buttons. The four
+                             actions are otherwise identical, and a revoke
+                             sitting beside its grant is easy to hit by
+                             mistake — this makes taking something away a
+                             deliberate switch you have to flip. -->
+                        <CheckBox Grid.Column="1" Content="Revoke instead" IsChecked="{Binding RevokeMode}" />
+                    </Grid>
+
+                    <TextBlock Text="Acts on the target selected above. Every grant and revoke is logged with both SteamIDs."
+                               TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource MutedTextBrush}" />
+
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="Skin preset" FontSize="12" Foreground="{DynamicResource MutedTextBrush}" />
+                        <!-- Same wrapping reason as the button row below. -->
+                        <WrapPanel>
+                            <!-- Picked from the server's own list rather than
+                                 typed: an exact on-disk file name is not
+                                 something to remember, and getting it wrong
+                                 only ever produced PRESET_NOT_FOUND. -->
+                            <ComboBox ItemsSource="{Binding GrantablePresets}"
+                                      SelectedItem="{Binding SelectedGrantPreset}"
+                                      Width="260">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding Label}" />
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+                            <Button Content="{Binding PresetActionLabel}" Command="{Binding GrantPresetCommand}"
+                                    Margin="8,0,0,0" />
+                        </WrapPanel>
+
+                        <!-- Content creator skins are a separate source from
+                             Point Shop presets: the palette lives in the
+                             affiliate's own ini, and the server resolves it to
+                             a preset (minting one if the creator has no named
+                             preset) at grant time. Only creators with
+                             something actually showable are listed. -->
+                        <!-- Single-player only — mass
+                             creator-skin grants were never built
+                             server-side (see CanGrantCreatorSkin's own
+                             comment), so this whole section hides in
+                             "many" mode rather than showing a button that
+                             would just sit disabled. -->
+                        <TextBlock Text="Content creator skin" Foreground="{DynamicResource MutedTextBrush}"
+                                   FontSize="12" Margin="0,10,0,0" IsVisible="{Binding !IsManyMode}" />
+                        <WrapPanel IsVisible="{Binding !IsManyMode}">
+                            <ComboBox ItemsSource="{Binding GrantableCreatorSkins}"
+                                      SelectedItem="{Binding SelectedCreatorSkin}"
+                                      MinWidth="220" PlaceholderText="Select a creator...">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate x:DataType="models:AffiliateInfo">
+                                        <TextBlock Text="{Binding Name}" />
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+                            <Button Content="{Binding CreatorSkinActionLabel}"
+                                    Command="{Binding GrantCreatorSkinCommand}"
+                                    Margin="8,0,0,0" />
+                        </WrapPanel>
+                    </StackPanel>
+
+                    <!-- WrapPanel, not a horizontal StackPanel.
+                         These three buttons' captions are bound and change
+                         with RevokeMode ("Revoke ..." is longer than
+                         "Grant ..."), and a horizontal StackPanel neither
+                         wraps nor shrinks — so in revoke mode the last
+                         button ran past the card's Border instead of
+                         moving to a second line. -->
+                    <WrapPanel>
+                        <Button Content="{Binding CustomUnlockLabel}" Command="{Binding GrantCustomUnlockCommand}"
+                                Margin="0,0,8,8" />
+                        <Button Content="{Binding CustomSlotLabel}" Command="{Binding GrantCustomSlotCommand}"
+                                Margin="0,0,8,8" />
+                        <Button Content="{Binding StorageSlotLabel}" Command="{Binding GrantStorageSlotCommand}"
+                                Margin="0,0,0,8" />
+                    </WrapPanel>
+
+                    <TextBlock Text="Revoking custom skins keeps the player's saved palettes — they just can't reach them until it's granted back."
+                               TextWrapping="Wrap" FontSize="11"
+                               Foreground="{DynamicResource MutedTextBrush}"
+                               IsVisible="{Binding RevokeMode}" />
+                </StackPanel>
+            </Border>
+
+        </StackPanel>
+    </ScrollViewer>
+
+</UserControl>

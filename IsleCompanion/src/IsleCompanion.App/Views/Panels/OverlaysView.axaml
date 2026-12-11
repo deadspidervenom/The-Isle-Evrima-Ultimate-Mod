@@ -1,0 +1,57 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:IsleCompanion.App.ViewModels.Panels"
+             x:Class="IsleCompanion.App.Views.Panels.OverlaysView"
+             x:DataType="vm:OverlaysViewModel">
+
+    <ScrollViewer>
+        <StackPanel Spacing="16" MaxWidth="640" HorizontalAlignment="Left">
+
+            <TextBlock Text="Overlays" FontSize="22" FontWeight="Bold" />
+
+            <Border Background="{DynamicResource CardBackgroundBrush}" CornerRadius="8" Padding="18">
+                <StackPanel Spacing="10">
+                    <TextBlock Text="Small windows drawn over the game. They're separate windows owned by this app — nothing is added to the game, nothing is injected, no game memory is read. Everything shown comes from the same server connection the rest of the app uses."
+                               TextWrapping="Wrap" Foreground="{DynamicResource MutedTextBrush}" />
+                    <TextBlock Text="The game must be in Borderless Windowed mode (exclusive fullscreen can't show any overlay). Overlays appear only while you're logged in to the server, and let your mouse clicks through to the game."
+                               TextWrapping="Wrap" Foreground="{DynamicResource MutedTextBrush}" />
+                    <ToggleSwitch IsChecked="{Binding MoveMode}" OnContent="Move / resize mode ON — drag an overlay, scroll the wheel over it to resize" OffContent="Move / resize mode (turn on to reposition overlays)" />
+                    <TextBlock Text="While move / resize mode is on, overlays show a yellow frame and take mouse input instead of passing it to the game — turn it off when you're done."
+                               TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource MutedTextBrush}" />
+                </StackPanel>
+            </Border>
+
+            <ItemsControl ItemsSource="{Binding Rows}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:OverlaySettingRowViewModel">
+                        <Border Background="{DynamicResource CardBackgroundBrush}" CornerRadius="8" Padding="18" Margin="0,0,0,12">
+                            <StackPanel Spacing="8">
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="16" VerticalAlignment="Center" />
+                                    <ToggleSwitch Grid.Column="1" IsChecked="{Binding Enabled}" OnContent="On" OffContent="Off" />
+                                </Grid>
+                                <TextBlock Text="{Binding Description}" TextWrapping="Wrap" Foreground="{DynamicResource MutedTextBrush}" />
+
+                                <Grid ColumnDefinitions="90,*,56" RowDefinitions="Auto,Auto,Auto">
+                                    <TextBlock Grid.Row="0" Text="Opacity" VerticalAlignment="Center" />
+                                    <Slider Grid.Row="0" Grid.Column="1" Minimum="{Binding MinOpacityPercent}" Maximum="{Binding MaxOpacityPercent}" Value="{Binding OpacityPercent}" />
+                                    <TextBlock Grid.Row="0" Grid.Column="2" Text="{Binding OpacityPercent, StringFormat={}{0:0}%}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+
+                                    <TextBlock Grid.Row="1" Text="Size" VerticalAlignment="Center" />
+                                    <Slider Grid.Row="1" Grid.Column="1" Minimum="{Binding MinSizePercent}" Maximum="{Binding MaxSizePercent}" Value="{Binding SizePercent}" />
+                                    <TextBlock Grid.Row="1" Grid.Column="2" Text="{Binding SizePercent, StringFormat={}{0:0}%}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+
+                                    <TextBlock Grid.Row="2" Text="Zoom" VerticalAlignment="Center" IsVisible="{Binding IsMiniMap}" />
+                                    <Slider Grid.Row="2" Grid.Column="1" Minimum="{Binding MinZoomPercent}" Maximum="{Binding MaxZoomPercent}" Value="{Binding ZoomPercent}" IsVisible="{Binding IsMiniMap}" />
+                                    <TextBlock Grid.Row="2" Grid.Column="2" Text="{Binding ZoomPercent, StringFormat={}{0:0}%}" HorizontalAlignment="Right" VerticalAlignment="Center" IsVisible="{Binding IsMiniMap}" />
+                                </Grid>
+
+                                <Button Content="Reset position" Command="{Binding ResetPositionCommand}" HorizontalAlignment="Left" />
+                            </StackPanel>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

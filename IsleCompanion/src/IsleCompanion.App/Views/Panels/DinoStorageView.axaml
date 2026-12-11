@@ -1,0 +1,149 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:IsleCompanion.App.ViewModels.Panels"
+             xmlns:shared="using:IsleCompanion.App.Views.Shared"
+             x:Class="IsleCompanion.App.Views.Panels.DinoStorageView"
+             x:DataType="vm:DinoStorageViewModel">
+
+    <!--
+        Two full-panel states, same mechanism as DeadDinosView — the list
+        vs. a full-page detail view, swapped by SelectedDetail being
+        null/non-null. NOT the inline two-column layout an earlier version
+        used here — that was corrected: the LAYOUT should match Dead
+        Dinos (full page + Back button), while the CONTENT includes Vitals
+        (Account Info's stat set) — see DinoStorageViewModel's own doc
+        comment for the full correction.
+    -->
+    <Grid>
+
+        <!-- STATE 1: the list — visible when nothing is selected. -->
+        <DockPanel MaxWidth="720" HorizontalAlignment="Left"
+                    IsVisible="{Binding SelectedDetail, Converter={x:Static ObjectConverters.IsNull}}">
+
+            <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="0,0,0,12">
+                <TextBlock Grid.Column="0" Text="Dino Storage" FontSize="22" FontWeight="Bold" />
+                <Button Grid.Column="1" Content="Refresh" Command="{Binding RefreshCommand}" />
+            </Grid>
+
+            <TextBlock DockPanel.Dock="Top" Text="{Binding StatusText}"
+                        Foreground="{DynamicResource MutedTextBrush}" Margin="0,0,0,8"
+                        IsVisible="{Binding StatusText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+            <TextBlock DockPanel.Dock="Top" Text="{Binding SlotsLabel}"
+                        Foreground="{DynamicResource MutedTextBrush}" FontSize="12" Margin="0,0,0,12" />
+
+            <Border DockPanel.Dock="Top" Background="{DynamicResource CardBackgroundBrush}" CornerRadius="8"
+                    Padding="18" Margin="0,0,0,16">
+                <StackPanel Spacing="8">
+                    <TextBlock Text="Store your currently-alive dino — this will kill it and save its state."
+                                TextWrapping="Wrap" Foreground="{DynamicResource MutedTextBrush}" />
+                    <Button Content="Store Current Dino" Command="{Binding StoreCurrentDinoCommand}"
+                            IsEnabled="{Binding !IsStoring}" IsVisible="{Binding !IsStorageFull}" HorizontalAlignment="Left" />
+                    <Button Content="Storage Full" IsEnabled="False"
+                            IsVisible="{Binding IsStorageFull}" HorizontalAlignment="Left" />
+                </StackPanel>
+            </Border>
+
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <ItemsControl ItemsSource="{Binding Dinos}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:StoredDinoRowViewModel">
+                            <Border Background="{DynamicResource CardBackgroundBrush}" CornerRadius="8"
+                                    Padding="14" Margin="0,0,0,6">
+                                <Grid ColumnDefinitions="*,Auto,Auto,Auto">
+
+                                    <!-- Name display / inline rename — clicking the name
+                                         (when not editing) switches to the full detail page. -->
+                                    <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
+                                        <Button Command="{Binding OpenDetailCommand}"
+                                                Background="Transparent" BorderThickness="0" Padding="0"
+                                                HorizontalContentAlignment="Left"
+                                                IsVisible="{Binding !IsEditingName}"
+                                                ToolTip.Tip="Click for details">
+                                            <TextBlock Text="{Binding DisplayName}" FontWeight="SemiBold" />
+                                        </Button>
+                                        <TextBox Text="{Binding EditNameText}" Watermark="Custom name"
+                                                  IsVisible="{Binding IsEditingName}" MinWidth="160" />
+                                        <TextBlock IsVisible="{Binding !IsAdminGift}" Text="{Binding StoredAtLocal, StringFormat='Stored {0:g}'}"
+                                                    FontSize="11" Foreground="{DynamicResource MutedTextBrush}" />
+
+                                        <!-- A gift reads as a different KIND of
+                                             entry, not a normal stored slot: it
+                                             wasn't put there by the player and it
+                                             doesn't consume a slot. Replaces the
+                                             "Stored {date}" line rather than
+                                             sitting beside it. -->
+                                        <TextBlock Text="{Binding GiftLabel}"
+                                                   IsVisible="{Binding IsAdminGift}"
+                                                   FontSize="11" TextWrapping="Wrap"
+                                                   Foreground="#4CAF50" />
+                                    </StackPanel>
+
+                                    <!-- Rename controls -->
+                                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4"
+                                                VerticalAlignment="Center" IsVisible="{Binding !IsEditingName}">
+                                        <Button Content="Rename" Command="{Binding BeginEditNameCommand}"
+                                                IsEnabled="{Binding !IsBusy}" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4"
+                                                VerticalAlignment="Center" IsVisible="{Binding IsEditingName}">
+                                        <Button Content="Save" Command="{Binding ConfirmEditNameCommand}"
+                                                IsEnabled="{Binding !IsBusy}" />
+                                        <Button Content="Cancel" Command="{Binding CancelEditNameCommand}"
+                                                IsEnabled="{Binding !IsBusy}" />
+                                    </StackPanel>
+
+                                    <!-- Delete, with inline confirmation (person's explicit request) -->
+                                    <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4"
+                                                VerticalAlignment="Center" Margin="8,0,0,0"
+                                                IsVisible="{Binding !IsConfirmingDelete}">
+                                        <Button Content="Delete" Command="{Binding RequestDeleteCommand}"
+                                                IsEnabled="{Binding !IsBusy}" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4"
+                                                VerticalAlignment="Center" Margin="8,0,0,0"
+                                                IsVisible="{Binding IsConfirmingDelete}">
+                                        <TextBlock Text="Delete this dino?" VerticalAlignment="Center"
+                                                    Foreground="{DynamicResource MutedTextBrush}" FontSize="12" />
+                                        <Button Content="Yes, Delete" Command="{Binding ConfirmDeleteCommand}"
+                                                IsEnabled="{Binding !IsBusy}" />
+                                        <Button Content="Cancel" Command="{Binding CancelDeleteCommand}"
+                                                IsEnabled="{Binding !IsBusy}" />
+                                    </StackPanel>
+
+                                    <StackPanel Grid.Column="3" Orientation="Horizontal" Margin="8,0,0,0">
+                                        <!-- Store and load: keeps the dino you're
+                                             on instead of losing it. Plain Load
+                                             displaces your current dino, and above
+                                             the growth threshold that counts as a
+                                             death — so this is the safe option and
+                                             sits first. -->
+                                        <Button Content="Store &amp; Load" Command="{Binding StoreAndLoadCommand}"
+                                                IsEnabled="{Binding !IsBusy}"
+                                                ToolTip.Tip="Store the dino you're on, then load this one. Works even with storage full." />
+                                        <Button Content="Load" Command="{Binding LoadCommand}"
+                                                IsEnabled="{Binding !IsBusy}" Margin="8,0,0,0"
+                                                ToolTip.Tip="Load this dino. The one you're on now is displaced." />
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+        </DockPanel>
+
+        <!-- STATE 2: full-page read-only detail (WITH Vitals — see
+             DinoStorageViewModel.OpenDetailAsync) — visible once a dino is
+             selected. Same shape as DeadDinosView's own detail state. -->
+        <DockPanel IsVisible="{Binding SelectedDetail, Converter={x:Static ObjectConverters.IsNotNull}}">
+            <Button DockPanel.Dock="Top" Content="← Back to Dino Storage" Command="{Binding CloseDetailCommand}"
+                    Margin="0,0,0,16" />
+            <ScrollViewer>
+                <shared:DinoDetailView DataContext="{Binding SelectedDetail}" MaxWidth="900" HorizontalAlignment="Left" />
+            </ScrollViewer>
+        </DockPanel>
+
+    </Grid>
+
+</UserControl>

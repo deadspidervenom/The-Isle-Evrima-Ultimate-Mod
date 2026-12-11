@@ -1,0 +1,50 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:IsleCompanion.App.ViewModels.Admin"
+             x:Class="IsleCompanion.App.Views.Admin.PluginLogStreamView"
+             x:DataType="vm:PluginLogStreamViewModel">
+
+    <DockPanel>
+
+        <StackPanel DockPanel.Dock="Top" Spacing="14" MaxWidth="640" HorizontalAlignment="Left" Margin="0,0,0,14">
+            <Button Content="← Back" Command="{Binding BackCommand}" HorizontalAlignment="Left" />
+            <TextBlock Text="Plugin Log Stream" FontSize="22" FontWeight="Bold" />
+            <TextBlock Text="Admin only — diagnostic aid for troubleshooting the VOIP plugin."
+                       Foreground="{DynamicResource MutedTextBrush}" />
+
+            <Border Background="{DynamicResource CardBackgroundBrush}" CornerRadius="8" Padding="18">
+                <StackPanel Spacing="14">
+                    <CheckBox Content="Enable plugin debug logging" IsChecked="{Binding PluginLoggingEnabled}" />
+                    <TextBlock Text="{Binding Note}" Foreground="{DynamicResource MutedTextBrush}" TextWrapping="Wrap" />
+                </StackPanel>
+            </Border>
+
+            <TextBlock Text="{Binding TailErrorText}" Foreground="#E05656" IsVisible="{Binding HasTailError}" TextWrapping="Wrap" />
+
+            <WrapPanel>
+                <Button Content="Clear" Command="{Binding ClearDisplayedLogCommand}" />
+            </WrapPanel>
+        </StackPanel>
+
+        <!--
+            Live tail — grows to fill the rest of the panel rather than
+            staying constrained to the form's MaxWidth above, since a log
+            view genuinely benefits from the extra width/height. Newest
+            lines at the bottom, matching a standard "tail -f" feel.
+        -->
+        <Border Background="{DynamicResource CardBackgroundBrush}" CornerRadius="8" Padding="10">
+            <ScrollViewer x:Name="LogScrollViewer">
+                <ItemsControl ItemsSource="{Binding LogLines}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <TextBlock Text="{Binding}" FontFamily="Consolas,monospace" FontSize="12"
+                                       TextWrapping="Wrap" Margin="0,1" />
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+        </Border>
+
+    </DockPanel>
+
+</UserControl>

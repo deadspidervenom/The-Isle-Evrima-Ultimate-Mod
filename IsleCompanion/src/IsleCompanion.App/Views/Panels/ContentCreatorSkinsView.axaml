@@ -1,0 +1,99 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:IsleCompanion.App.ViewModels.Panels"
+             xmlns:views="using:IsleCompanion.App.Views.Panels"
+             x:Class="IsleCompanion.App.Views.Panels.ContentCreatorSkinsView"
+             x:DataType="vm:ContentCreatorSkinsViewModel">
+
+    <!-- Deliberately the same tile-card shape/measurements as SkinsView's own "skinTile" style — see ContentCreatorSkinsViewModel's own doc comment on "identical layout". Kept as its own copy (not shared) for the same reason SkinsView's isn't shared with ContentCreatorsView's "creatorRow" — a future divergence in one page shouldn't ripple into the other. This one is never a Button (view-only — no click-through), unlike "creatorRow". -->
+    <UserControl.Styles>
+        <Style Selector="Border.skinTile">
+            <Setter Property="Background" Value="{DynamicResource CardBackgroundBrush}" />
+            <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="Padding" Value="14" />
+            <Setter Property="Width" Value="240" />
+        </Style>
+        <Style Selector="Border.swatch">
+            <Setter Property="Width" Value="20" />
+            <Setter Property="Height" Value="20" />
+            <Setter Property="CornerRadius" Value="4" />
+            <Setter Property="BorderBrush" Value="#40FFFFFF" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Margin" Value="0,0,4,4" />
+        </Style>
+    </UserControl.Styles>
+
+    <DockPanel>
+
+        <StackPanel DockPanel.Dock="Top" Spacing="12" Margin="0,0,0,14">
+            <Grid ColumnDefinitions="Auto,*,Auto">
+                <Button Grid.Column="0" Content="← Back" Command="{Binding BackCommand}" Margin="0,0,10,0" />
+                <TextBlock Grid.Column="1" Text="Content Creator Skins" FontSize="22" FontWeight="Bold" VerticalAlignment="Center" />
+                <Button Grid.Column="2" Content="Refresh" Command="{Binding RefreshCommand}" IsEnabled="{Binding !IsLoading}" />
+            </Grid>
+            <TextBlock Text="{Binding ErrorText}" Foreground="#E05656" IsVisible="{Binding HasError}" />
+
+            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+                <TextBox Grid.Column="0" Text="{Binding SearchText}" Watermark="Search by creator or skin name" />
+                <!-- Options are built from the statuses actually present in
+                     the roster, not hardcoded — see TypeOptions. -->
+                <ComboBox Grid.Column="1" ItemsSource="{Binding TypeOptions}"
+                          SelectedIndex="{Binding TypeIndex}" MinWidth="170" />
+                <Button Grid.Column="2" Content="Clear" Command="{Binding ClearFiltersCommand}"
+                        IsVisible="{Binding IsFiltered}" />
+            </Grid>
+
+            <TextBlock Text="{Binding FilterSummary}" HorizontalAlignment="Right" FontSize="12"
+                       Foreground="{DynamicResource MutedTextBrush}" />
+
+            <TextBlock Text="No content creators have a working skin configured yet." Foreground="{DynamicResource MutedTextBrush}"
+                        IsVisible="{Binding HasNoSkins}" />
+            <TextBlock Text="No creators match that search." Foreground="{DynamicResource MutedTextBrush}"
+                        IsVisible="{Binding HasNoMatches}" />
+        </StackPanel>
+
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <ItemsControl ItemsSource="{Binding Skins}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <WrapPanel />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate DataType="vm:ContentCreatorSkinRowViewModel">
+                        <!-- View-only: a plain Border, not a Button — nothing here is clickable. -->
+                        <Border Classes="skinTile" Margin="0,0,10,10">
+                            <StackPanel Spacing="6">
+                                <!-- The resolved preset display name, not the raw
+                                     Content_Creator_Skin value out of the ini. Those
+                                     are often the same string, but the ini can name a
+                                     preset by its file name instead — and the tile
+                                     should show players a name, not a file. -->
+                                <TextBlock Text="{Binding SkinName}" FontSize="16" FontWeight="Bold" TextTrimming="CharacterEllipsis" />
+                                <TextBlock Text="{Binding Info.Name, StringFormat='From: {0}'}" Foreground="{DynamicResource MutedTextBrush}" FontSize="12" />
+                                <!-- only when the creator's skin has one-->
+                                <views:SkinScreenshotView DataContext="{Binding Screenshot}" />
+                                <ItemsControl ItemsSource="{Binding Swatches}">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate DataType="vm:SkinSwatch">
+                                            <Border Classes="swatch" Background="{Binding Brush}" ToolTip.Tip="{Binding Label}" />
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <TextBlock Text="✓ Unlocked" Foreground="#4CAF50" FontSize="12" FontWeight="Bold"
+                                            IsVisible="{Binding Info.SkinUnlocked}" />
+                                <TextBlock Text="Locked" Foreground="{DynamicResource MutedTextBrush}" FontSize="12"
+                                            IsVisible="{Binding !Info.SkinUnlocked}" />
+                            </StackPanel>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </ScrollViewer>
+
+    </DockPanel>
+
+</UserControl>

@@ -1,0 +1,97 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:IsleCompanion.App.ViewModels.Admin"
+             x:Class="IsleCompanion.App.Views.Admin.AdminDataTransferView"
+             x:DataType="vm:AdminDataTransferViewModel">
+
+    <DockPanel>
+
+        <StackPanel DockPanel.Dock="Top" Spacing="12" Margin="0,0,0,14">
+            <TextBlock Text="MySQL Transfer" FontSize="22" FontWeight="Bold" />
+            <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource MutedTextBrush}"
+                       Text="Move a data group between the server's data files and MySQL, in either direction. Nothing is ever overwritten: anything that exists on both sides with different contents is skipped and reported, and groups that can be combined are merged. Deleting the source is a separate question asked after each transfer." />
+            <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource MutedTextBrush}" FontSize="12"
+                       Text="Best run while the server is quiet — live gameplay keeps writing while a transfer runs, and large groups can take a while. Turn MySQL mirroring on in feature_toggle.ini before moving data in either direction." />
+
+            <TextBlock Text="{Binding ErrorText}" Foreground="#E05656" TextWrapping="Wrap" IsVisible="{Binding HasError}" />
+
+            <WrapPanel>
+                <Button Content="Refresh counts" Command="{Binding RefreshCommand}" />
+            </WrapPanel>
+        </StackPanel>
+
+        <ScrollViewer>
+            <ItemsControl ItemsSource="{Binding Groups}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:DataGroupRowViewModel">
+                        <Border Background="{DynamicResource CardBackgroundBrush}" CornerRadius="8" Padding="14" Margin="0,0,0,10">
+                            <StackPanel Spacing="10">
+
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <StackPanel Grid.Column="0" Spacing="3">
+                                        <TextBlock Text="{Binding Label}" FontWeight="Bold" />
+                                        <TextBlock Text="{Binding Description}" TextWrapping="Wrap" FontSize="12"
+                                                   Foreground="{DynamicResource MutedTextBrush}" />
+                                        <TextBlock Text="{Binding CountsText}" FontSize="12"
+                                                   Foreground="{DynamicResource MutedTextBrush}" />
+                                    </StackPanel>
+
+                                    <StackPanel Grid.Column="1" Spacing="6" Margin="14,0,0,0" VerticalAlignment="Center">
+                                        <Button Content="Files → MySQL" HorizontalAlignment="Stretch"
+                                                Command="{Binding $parent[ItemsControl].((vm:AdminDataTransferViewModel)DataContext).TransferToMysqlCommand}"
+                                                CommandParameter="{Binding}"
+                                                IsEnabled="{Binding CanAct}" />
+                                        <Button Content="MySQL → Files" HorizontalAlignment="Stretch"
+                                                Command="{Binding $parent[ItemsControl].((vm:AdminDataTransferViewModel)DataContext).TransferToFilesCommand}"
+                                                CommandParameter="{Binding}"
+                                                IsEnabled="{Binding CanAct}" />
+                                    </StackPanel>
+                                </Grid>
+
+                                <TextBlock Text="Working… this can take a while for large groups." FontSize="12"
+                                           Foreground="{DynamicResource MutedTextBrush}"
+                                           IsVisible="{Binding IsRunning}" />
+
+                                <TextBlock Text="{Binding ErrorText}" Foreground="#E05656" TextWrapping="Wrap"
+                                           IsVisible="{Binding HasError}" />
+
+                                <SelectableTextBlock Text="{Binding SummaryText}" TextWrapping="Wrap" FontSize="13"
+                                                     IsVisible="{Binding HasSummary}" />
+
+                                <!-- More than one skipped/failed item: the server wrote an itemised report on ITS machine and
+                                     sends only the path, so it's selectable text rather than a link this app could open. -->
+                                <StackPanel Spacing="2" IsVisible="{Binding HasReport}">
+                                    <TextBlock Text="Itemised report written on the server:" FontSize="12"
+                                               Foreground="{DynamicResource MutedTextBrush}" />
+                                    <SelectableTextBlock Text="{Binding ReportPath}" TextWrapping="Wrap" FontSize="12" />
+                                </StackPanel>
+
+                                <!-- Second step: delete the source. Same inline-confirm idea as the Content Creators panel's
+                                     delete bar — there is no shared dialog service in this app. -->
+                                <Border IsVisible="{Binding HasPendingDelete}"
+                                        BorderBrush="#E05656" BorderThickness="1" CornerRadius="8" Padding="12">
+                                    <StackPanel Spacing="10">
+                                        <TextBlock Text="{Binding PendingDeletePrompt}" TextWrapping="Wrap" FontWeight="Bold" />
+                                        <StackPanel Orientation="Horizontal" Spacing="8">
+                                            <Button Content="Delete from source"
+                                                    Command="{Binding $parent[ItemsControl].((vm:AdminDataTransferViewModel)DataContext).DeleteSourceCommand}"
+                                                    CommandParameter="{Binding}"
+                                                    IsEnabled="{Binding CanAct}" />
+                                            <Button Content="Keep source"
+                                                    Command="{Binding $parent[ItemsControl].((vm:AdminDataTransferViewModel)DataContext).KeepSourceCommand}"
+                                                    CommandParameter="{Binding}"
+                                                    IsEnabled="{Binding CanAct}" />
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Border>
+
+                            </StackPanel>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </ScrollViewer>
+
+    </DockPanel>
+
+</UserControl>

@@ -1,0 +1,72 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:IsleCompanion.App.ViewModels.Panels"
+             xmlns:models="using:IsleCompanion.App.Models"
+             x:Class="IsleCompanion.App.Views.Panels.PointsHistoryView"
+             x:DataType="vm:PointsHistoryViewModel">
+
+    <DockPanel>
+
+        <StackPanel DockPanel.Dock="Top" Spacing="10" Margin="0,0,0,14">
+            <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="10">
+                <TextBlock Grid.Column="0" Text="Points History" FontSize="22" FontWeight="Bold"
+                           VerticalAlignment="Center" />
+                <TextBlock Grid.Column="2" Text="{Binding LastUpdatedLabel}" FontSize="12"
+                           VerticalAlignment="Center"
+                           Foreground="{DynamicResource MutedTextBrush}"
+                           IsVisible="{Binding HasLastUpdated}" />
+                <Button Grid.Column="3" Content="Refresh" Command="{Binding RefreshCommand}"
+                        IsEnabled="{Binding !IsLoading}" />
+            </Grid>
+
+            <TextBlock Foreground="{DynamicResource MutedTextBrush}" TextWrapping="Wrap"
+                       Text="Every change to your points balance, newest first. The balance shown on each row is what you had after that change." />
+
+            <TextBlock Text="{Binding StatusText}" Foreground="{DynamicResource MutedTextBrush}"
+                       TextWrapping="Wrap" IsVisible="{Binding HasStatus}" />
+        </StackPanel>
+
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <ItemsControl ItemsSource="{Binding Entries}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="models:PointsLedgerEntry">
+                        <Border Background="{DynamicResource CardBackgroundBrush}" CornerRadius="8"
+                                Padding="14,10" Margin="0,0,0,6">
+                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
+
+                                <!-- Two mutually exclusive labels rather than a
+                                     conditional brush: compiled bindings would
+                                     need a converter for that, and IsGain is
+                                     derived from one value so both can't show. -->
+                                <TextBlock Grid.Column="0" Text="{Binding DeltaLabel}"
+                                           FontWeight="Bold" FontSize="16" MinWidth="64"
+                                           Foreground="#4CAF50" VerticalAlignment="Center"
+                                           IsVisible="{Binding IsGain}" />
+                                <TextBlock Grid.Column="0" Text="{Binding DeltaLabel}"
+                                           FontWeight="Bold" FontSize="16" MinWidth="64"
+                                           Foreground="#E0A356" VerticalAlignment="Center"
+                                           IsVisible="{Binding !IsGain}" />
+
+                                <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding ReasonLabel}" TextWrapping="Wrap" />
+                                    <TextBlock Text="{Binding WhenLabel}" FontSize="11"
+                                               Foreground="{DynamicResource MutedTextBrush}" />
+                                </StackPanel>
+
+                                <StackPanel Grid.Column="2" Spacing="2" VerticalAlignment="Center">
+                                    <TextBlock Text="Balance" FontSize="10" HorizontalAlignment="Right"
+                                               Foreground="{DynamicResource MutedTextBrush}" />
+                                    <TextBlock Text="{Binding Balance}" FontWeight="SemiBold"
+                                               HorizontalAlignment="Right" />
+                                </StackPanel>
+
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </ScrollViewer>
+
+    </DockPanel>
+
+</UserControl>

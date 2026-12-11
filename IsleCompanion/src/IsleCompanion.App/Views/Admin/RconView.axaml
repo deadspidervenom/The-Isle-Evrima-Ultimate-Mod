@@ -1,0 +1,186 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:IsleCompanion.App.ViewModels.Admin"
+             xmlns:models="using:IsleCompanion.App.Models"
+             x:Class="IsleCompanion.App.Views.Admin.RconView"
+             x:DataType="vm:RconViewModel">
+
+    <ScrollViewer>
+        <StackPanel Spacing="14" MaxWidth="680" HorizontalAlignment="Left">
+
+            <TextBlock Text="RCON — Game" FontSize="22" FontWeight="Bold" />
+            <TextBlock Text="Relayed through the server's own RCON. RconPassword stays server-side — this app never sees it."
+                       Foreground="{DynamicResource MutedTextBrush}" TextWrapping="Wrap" />
+
+            <!-- ── Online players ─────────────────────────────────────────────── -->
+            <Border Background="{DynamicResource CardBackgroundBrush}" CornerRadius="8" Padding="18">
+                <StackPanel Spacing="12">
+
+                    <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Grid.Column="0" Text="Online Players" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center" />
+                        <Button Grid.Column="1" Content="Refresh" Command="{Binding RefreshPlayersCommand}"
+                                IsEnabled="{Binding !IsLoadingPlayers}" Padding="8,2" FontSize="11" />
+                    </Grid>
+
+                    <TextBlock Text="{Binding PlayersErrorText}" Foreground="#E05656" TextWrapping="Wrap"
+                               IsVisible="{Binding HasPlayersError}" />
+
+                    <!-- Shared ban reason/duration used by every row's Ban button below -->
+                    <Grid ColumnDefinitions="2*,Auto" ColumnSpacing="8">
+                        <TextBox Grid.Column="0" Text="{Binding BanReason}" Watermark="Ban reason (used by any Ban click below)" />
+                        <NumericUpDown Grid.Column="1" Value="{Binding BanDurationMinutes}" FormatString="0"
+                                       Minimum="0" Increment="60" Width="150"
+                                       Watermark="Minutes (0 = permanent)" />
+                    </Grid>
+
+                    <ItemsControl ItemsSource="{Binding Players}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="models:RconPlayerInfo">
+                                <Border Background="{DynamicResource PanelBackgroundBrush}" CornerRadius="6" Padding="10,8" Margin="0,0,0,6">
+                                    <Grid ColumnDefinitions="*,Auto,Auto">
+                                        <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding DisplayName}" FontWeight="SemiBold" />
+                                            <TextBlock Text="{Binding SteamId}" Foreground="{DynamicResource MutedTextBrush}" FontSize="11" VerticalAlignment="Center" />
+                                            <Border Background="#E05656" CornerRadius="4" Padding="6,1" IsVisible="{Binding Banned}">
+                                                <TextBlock Text="BANNED" FontSize="10" Foreground="White" />
+                                            </Border>
+                                        </StackPanel>
+                                        <Button Grid.Column="1" Content="Kick" Padding="8,2" FontSize="11" Margin="4,0"
+                                                IsEnabled="{Binding !IsBusy}"
+                                                Command="{Binding $parent[ItemsControl].((vm:RconViewModel)DataContext).KickCommand}"
+                                                CommandParameter="{Binding}" />
+                                        <Button Grid.Column="2" Content="Ban" Padding="8,2" FontSize="11" Margin="4,0" Background="#E05656"
+                                                IsEnabled="{Binding !IsBusy}"
+                                                Command="{Binding $parent[ItemsControl].((vm:RconViewModel)DataContext).BanCommand}"
+                                                CommandParameter="{Binding}" />
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                    <TextBlock Text="No players online." Foreground="{DynamicResource MutedTextBrush}"
+                               IsVisible="{Binding !Players.Count}" />
+
+                    <TextBlock Text="{Binding PlayerActionStatusText}" Foreground="#4CAF50" TextWrapping="Wrap"
+                               IsVisible="{Binding ShowPlayerActionSuccess}" />
+                    <TextBlock Text="{Binding PlayerActionStatusText}" Foreground="#E05656" TextWrapping="Wrap"
+                               IsVisible="{Binding ShowPlayerActionFailure}" />
+
+                </StackPanel>
+            </Border>
+
+            <!-- ── Announce ────────────────────────────────────────────────────── -->
+            <Border Background="{DynamicResource CardBackgroundBrush}" CornerRadius="8" Padding="18">
+                <StackPanel Spacing="8">
+                    <TextBlock Text="Server Announce" FontSize="16" FontWeight="SemiBold" />
+                    <TextBox Text="{Binding AnnounceMessage}" Watermark="Message broadcast to every connected player" />
+                    <Grid ColumnDefinitions="Auto,*">
+                        <Button Grid.Column="0" Content="Announce" Command="{Binding AnnounceCommand}" />
+                        <TextBlock Grid.Column="1" Text="{Binding AnnounceStatusText}" Margin="10,0,0,0"
+                                    Foreground="{DynamicResource MutedTextBrush}" VerticalAlignment="Center" />
+                    </Grid>
+                </StackPanel>
+            </Border>
+
+            <!-- ── Bans ────────────────────────────────────────────────────────── -->
+            <Border Background="{DynamicResource CardBackgroundBrush}" CornerRadius="8" Padding="18">
+                <StackPanel Spacing="12">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Grid.Column="0" Text="Bans" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center" />
+                        <Button Grid.Column="1" Content="Refresh" Command="{Binding RefreshBansCommand}"
+                                IsEnabled="{Binding !IsLoadingBans}" Padding="8,2" FontSize="11" />
+                    </Grid>
+
+                    <TextBlock Text="{Binding BansErrorText}" Foreground="#E05656" TextWrapping="Wrap"
+                               IsVisible="{Binding HasBansError}" />
+
+                    <ItemsControl ItemsSource="{Binding Bans}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="models:BanRecordInfo">
+                                <Border Background="{DynamicResource PanelBackgroundBrush}" CornerRadius="6" Padding="10,8" Margin="0,0,0,6">
+                                    <Grid ColumnDefinitions="*,Auto">
+                                        <StackPanel Grid.Column="0" Spacing="2">
+                                            <TextBlock Text="{Binding SteamId}" FontWeight="SemiBold" />
+                                            <TextBlock Text="{Binding Reason}" Foreground="{DynamicResource MutedTextBrush}" FontSize="12" TextWrapping="Wrap" />
+                                            <TextBlock Text="{Binding DurationLabel}" Foreground="{DynamicResource MutedTextBrush}" FontSize="11" />
+                                        </StackPanel>
+                                        <Button Grid.Column="1" Content="Unban" Padding="8,2" FontSize="11" VerticalAlignment="Top"
+                                                Command="{Binding $parent[ItemsControl].((vm:RconViewModel)DataContext).UnbanCommand}"
+                                                CommandParameter="{Binding}" />
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                    <TextBlock Text="No bans." Foreground="{DynamicResource MutedTextBrush}" IsVisible="{Binding !Bans.Count}" />
+
+                </StackPanel>
+            </Border>
+
+            <!-- ── Run any RCON command ───────────────────────────────────────────
+                 Covers every opcode in RconCommandCatalog, including ones that
+                 already have dedicated controls above — this is the
+                 "every rcon command" catch-all, routed through the raw
+                 ADMIN_RCON_EXEC passthrough. -->
+            <Border Background="{DynamicResource CardBackgroundBrush}" CornerRadius="8" Padding="18">
+                <StackPanel Spacing="10">
+                    <TextBlock Text="Run Any RCON Command" FontSize="16" FontWeight="SemiBold" />
+                    <TextBlock Text="Every known opcode. Kick/Ban above use a safer, reversible flow — prefer those for routine moderation."
+                               Foreground="{DynamicResource MutedTextBrush}" TextWrapping="Wrap" FontSize="12" />
+
+                    <ComboBox ItemsSource="{Binding Commands}" SelectedItem="{Binding SelectedCommand}"
+                              HorizontalAlignment="Stretch">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="models:RconCommandDef">
+                                <TextBlock Text="{Binding Name}" />
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+
+                    <TextBlock Text="{Binding SelectedCommand.Warning}" Foreground="#E0A030" TextWrapping="Wrap" FontSize="12"
+                               IsVisible="{Binding SelectedCommand.Warning, Converter={x:Static ObjectConverters.IsNotNull}}" />
+
+                    <StackPanel IsVisible="{Binding SelectedCommand.UsesPlayer}" Spacing="4">
+                        <TextBlock Text="Player" FontSize="11" Foreground="{DynamicResource MutedTextBrush}" />
+                        <ComboBox ItemsSource="{Binding Players}" SelectedItem="{Binding SelectedCommandPlayer}"
+                                  HorizontalAlignment="Stretch"
+                                  PlaceholderText="Select player (leave blank for 'all', where supported)">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate x:DataType="models:RconPlayerInfo">
+                                    <TextBlock Text="{Binding DisplayName}" />
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                    </StackPanel>
+
+                    <TextBox Text="{Binding CommandFieldText}" Watermark="{Binding SelectedCommand.FieldWatermark}"
+                             IsVisible="{Binding SelectedCommand.ShowsTextField}" />
+
+                    <StackPanel IsVisible="{Binding SelectedCommand.ShowsNumberField}" Spacing="4">
+                        <TextBlock Text="Value / Duration (Ban is seconds, 0 = permanent)" FontSize="11"
+                                   Foreground="{DynamicResource MutedTextBrush}" />
+                        <NumericUpDown Value="{Binding CommandFieldNumber}" Minimum="0" Increment="1" Width="180"
+                                       HorizontalAlignment="Left" />
+                    </StackPanel>
+
+                    <Grid ColumnDefinitions="Auto,Auto,*" ColumnSpacing="8">
+                        <Button Grid.Column="0" Content="Execute" Command="{Binding ExecuteCommandCommand}" />
+                        <Button Grid.Column="1" Content="Perma Ban" Background="#E05656"
+                                Command="{Binding PermaBanCommand}"
+                                IsVisible="{Binding SelectedCommand.IsBan}" />
+                    </Grid>
+
+                    <TextBlock Text="{Binding LastCommandResultText}" Foreground="#4CAF50" TextWrapping="Wrap" FontFamily="Consolas,monospace" FontSize="12"
+                               IsVisible="{Binding ShowCommandResultSuccess}" />
+                    <TextBlock Text="{Binding LastCommandResultText}" Foreground="#E05656" TextWrapping="Wrap" FontFamily="Consolas,monospace" FontSize="12"
+                               IsVisible="{Binding ShowCommandResultFailure}" />
+
+                </StackPanel>
+            </Border>
+
+        </StackPanel>
+    </ScrollViewer>
+
+</UserControl>

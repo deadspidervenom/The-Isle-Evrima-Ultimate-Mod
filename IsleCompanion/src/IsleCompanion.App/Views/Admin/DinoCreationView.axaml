@@ -1,0 +1,127 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:IsleCompanion.App.ViewModels.Admin"
+             xmlns:models="using:IsleCompanion.App.Models"
+             xmlns:converters="using:IsleCompanion.App.Converters"
+             x:Class="IsleCompanion.App.Views.Admin.DinoCreationView"
+             x:DataType="vm:DinoCreationViewModel">
+
+    <ScrollViewer>
+        <StackPanel Spacing="14" Margin="0,0,0,20">
+
+            <TextBlock Text="Dino Creation" FontSize="22" FontWeight="Bold" />
+            <TextBlock Text="Compose a dino and apply it to a player or leave it for them as a gift. Import an existing snapshot to prefill the fields — any field this editor doesn't show is carried over from the import untouched."
+                       Foreground="{DynamicResource MutedTextBrush}" TextWrapping="Wrap" />
+
+            <TextBlock Text="{Binding StatusText}" Foreground="{DynamicResource MutedTextBrush}"
+                       TextWrapping="Wrap" />
+
+            <!-- ── Import ────────────────────────────────────────────────── -->
+            <Border Background="{DynamicResource CardBackgroundBrush}" CornerRadius="8" Padding="16">
+                <StackPanel Spacing="10">
+                    <TextBlock Text="Base snapshot (optional)" FontWeight="Bold" />
+                    <!-- Client-side file read; the server is never asked for
+                         it. Any exported or hand-edited snapshot works, which
+                         is what makes this usable without a snapshot browser
+                         built into the app. -->
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Button Name="ImportButton" Content="Import snapshot…" />
+                        <TextBlock Text="{Binding ImportedFrom}" VerticalAlignment="Center"
+                                   Foreground="{DynamicResource MutedTextBrush}" />
+                        <Button Content="Clear" Command="{Binding ClearImportCommand}"
+                                IsVisible="{Binding HasImport}"
+                                ToolTip.Tip="Forget the imported base — the snapshot will be built from the fields below alone" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <!-- Always available. The editor stands on its own; an import
+                 only prefills it. -->
+            <Border Background="{DynamicResource CardBackgroundBrush}" CornerRadius="8" Padding="16">
+                <StackPanel Spacing="10">
+                    <TextBlock Text="Edit" FontWeight="Bold" />
+                    <TextBlock Text="Every field of a dino save, the same set Dino Restore edits. Blank fields are valid — they send whatever the type's default is."
+                               TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource MutedTextBrush}" />
+
+                    <!-- Collapsed by default, and that is load-bearing, not
+                         cosmetic. AdminDinoRestoreView keeps this identical
+                         list behind IsVisible="{Binding HasSnapshotLoaded}",
+                         so it is not realised until a snapshot is chosen.
+                         Showing it unconditionally here put 125 items — 17
+                         of them ComboBoxes over a 40-entry mutation list —
+                         permanently into a non-virtualising WrapPanel in the
+                         same ScrollViewer as the player dropdown, so every
+                         dropdown interaction re-ran layout across all of it.
+
+                         An Expander keeps the editor standalone (the fields
+                         are there, blank and complete, one click away) while
+                         matching the restore panel's realise-on-demand
+                         behaviour. -->
+                    <Expander Header="{Binding FieldsHeader}" IsExpanded="{Binding FieldsExpanded}">
+                      <ItemsControl ItemsSource="{Binding EditableFields}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <WrapPanel Orientation="Horizontal" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="models:EditableSnapshotField">
+                                <StackPanel Spacing="2" Margin="0,0,12,10" Width="190">
+                                    <TextBlock Text="{Binding Label}" FontSize="11" Foreground="{DynamicResource MutedTextBrush}"
+                                               TextWrapping="Wrap" IsVisible="{Binding !IsCheckbox}" />
+
+                                    <TextBox Text="{Binding StringValue}" IsVisible="{Binding IsNumber}" />
+
+                                    <TextBox Text="{Binding StringValue}" IsVisible="{Binding IsText}" />
+
+                                    <ComboBox ItemsSource="{Binding DropdownOptions}" SelectedItem="{Binding StringValue}"
+                                              IsVisible="{Binding IsDropdown}" HorizontalAlignment="Stretch">
+                                        <ComboBox.ItemTemplate>
+                                            <DataTemplate x:DataType="x:String">
+                                                <TextBlock Text="{Binding Converter={x:Static converters:EmptyStringToNoneConverter.Instance}}" />
+                                            </DataTemplate>
+                                        </ComboBox.ItemTemplate>
+                                    </ComboBox>
+
+                                    <CheckBox Content="{Binding Label}" IsChecked="{Binding BoolValue}"
+                                              IsVisible="{Binding IsCheckbox}" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                      </ItemsControl>
+                    </Expander>
+                </StackPanel>
+            </Border>
+
+            <!-- ── Destination ───────────────────────────────────────────── -->
+            <Border Background="{DynamicResource CardBackgroundBrush}" CornerRadius="8" Padding="16">
+                <StackPanel Spacing="10">
+                    <TextBlock Text="Give to" FontWeight="Bold" />
+
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <ComboBox ItemsSource="{Binding Players}" SelectedItem="{Binding SelectedPlayer}"
+                                  Width="320">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding Label}" />
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                        <Button Content="Refresh" Command="{Binding RefreshPlayersCommand}" />
+                    </StackPanel>
+
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Button Content="Leave as gift" Command="{Binding AssignAsGiftCommand}"
+                                ToolTip.Tip="Goes into their storage without using one of their slots. Works whether or not they're online." />
+                        <Button Content="Apply now" Command="{Binding ApplyDirectCommand}"
+                                ToolTip.Tip="Replaces the dino they're currently playing. They must be in-game." />
+                    </StackPanel>
+
+                    <TextBlock Text="Applying now replaces whatever they're currently on. Leaving it as a gift is the safe option."
+                               TextWrapping="Wrap" FontSize="11" Foreground="{DynamicResource MutedTextBrush}" />
+                </StackPanel>
+            </Border>
+
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

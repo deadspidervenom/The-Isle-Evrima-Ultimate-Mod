@@ -1,0 +1,38 @@
+; version.def — IsleVOIP injector proxy DLL export definitions
+;
+; Each name below is a REAL function defined in inj_proxy.cpp. At runtime each
+; one resolves and forwards to the matching export of the real System32
+; version.dll via LoadLibraryW + GetProcAddress (see ProxyInit/ResolveReal in
+; inj_proxy.cpp). This is a plain export list, NOT the linker's ".def module.
+; function" forwarding syntax — that syntax requires an import library named
+; "version_real.lib" to exist at link time, which this project does not
+; produce (we only load the real DLL at runtime), and using it caused
+; LNK2001 "unresolved external symbol" for every line. Do not change this
+; back to "= version_real.FunctionName" form without also providing a real
+; version_real.lib to link against.
+;
+; NOTE: verify this list against the exports of your target Windows version's
+; version.dll if builds targeting older Windows are required. This list covers
+; all exports present in Windows 10/11.
+
+LIBRARY "version"
+
+EXPORTS
+    GetFileVersionInfoA
+    GetFileVersionInfoByHandle
+    GetFileVersionInfoExA
+    GetFileVersionInfoExW
+    GetFileVersionInfoSizeA
+    GetFileVersionInfoSizeExA
+    GetFileVersionInfoSizeExW
+    GetFileVersionInfoSizeW
+    GetFileVersionInfoW
+    VerFindFileA
+    VerFindFileW
+    VerInstallFileA
+    VerInstallFileW
+    VerLanguageNameA
+    VerLanguageNameW
+    VerQueryValueA
+    VerQueryValueW
+
